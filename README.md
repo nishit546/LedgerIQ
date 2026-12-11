@@ -1,36 +1,176 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LedgerIQ
 
-## Getting Started
+**Intelligence behind every expense.**
 
-First, run the development server:
+An AI-powered expense automation and financial management SaaS application built for the **Edvinci AI Hackathon 2026**.
+
+---
+
+## Problem Statement
+
+Turn a pile of receipts into a finished expense report.
+
+## Project Objectives
+
+LedgerIQ enables users to upload multiple receipts in image or PDF format and automatically:
+
+1. Extract structured financial fields using multimodal AI.
+2. Categorize expenses into standardized accounting categories.
+3. Detect duplicate receipts and flag missing or inconsistent data.
+4. Provide a fast manual verification workflow.
+5. Generate audit-ready PDF and Excel expense reports.
+
+---
+
+## Technology Stack
+
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript (`strict: true`), Tailwind CSS v4, `shadcn/ui`, Lucide React, Motion
+- **Backend & Validation:** Next.js Route Handlers, Server Actions, Zod
+- **Database, Auth & Storage:** Supabase PostgreSQL, Supabase Auth (`@supabase/ssr`), Supabase Storage
+- **AI Extraction *(planned)*:** Google Gemini API
+- **Analytics & Exports *(planned)*:** Recharts, React Hook Form, jsPDF / jsPDF-AutoTable, ExcelJS, date-fns
+- **Deployment:** Vercel
+
+---
+
+## Local Development
+
+### Prerequisites
+- **Node.js** 20+
+- **npm** 10+
+- **Supabase CLI** (optional for local DB / type generation)
+
+### Setup
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Create a local environment file from `.env.example`:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open [http://localhost:3000](http://localhost:3000) or check [http://localhost:3000/api/health](http://localhost:3000/api/health).
+
+### Available Scripts
+
+- `npm run dev` — Start the Next.js development server
+- `npm run typecheck` — Run TypeScript type checking (`tsc --noEmit`)
+- `npm run lint` — Run ESLint
+- `npm run build` — Build for production
+- `npm run start` — Start the production server
+
+---
+
+## Environment Variables
+
+See [.env.example](.env.example):
+
+| Variable | Scope | Description |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Supabase publishable/anon key |
+| `GEMINI_API_KEY` | Server-only | Google Gemini API key |
+| `GEMINI_MODEL` | Server-only | Target Gemini model identifier |
+| `NEXT_PUBLIC_APP_URL` | Public | Base application URL (`http://localhost:3000`) |
+
+> Private credentials (`.env.local`, `.env`) are excluded from Git via `.gitignore` and are never imported into Client Components. The public landing page renders cleanly even when Supabase or Gemini credentials are not yet configured.
+
+---
+
+## Supabase Setup, Migrations & Types
+
+### 1. Apply Database Migrations
+Version-controlled SQL migrations live in `supabase/migrations/`:
+
+1. `202612110001_initial_schema.sql` — Enums, 9 core tables, composite ownership keys, `handle_new_user()` profile trigger
+2. `202612110002_indexes_and_constraints.sql` — Query indexes, financial check constraints, and finalized-report protection triggers
+3. `202612110003_row_level_security.sql` — Row Level Security policies across all 9 tables
+4. `202612110004_storage_policies.sql` — Private `receipts` (10 MB) and `reports` (20 MB) storage buckets and path-scoped policies
+5. `202612110005_default_categories.sql` — 15 default system expense categories
+
+Push migrations to your linked Supabase project:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Generate Live TypeScript Types
+`src/types/database.types.ts` currently contains **provisional** types matching the migration SQL. Once migrations are applied to your Supabase project, regenerate the live schema types:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx supabase gen types typescript --project-id <your-project-ref> --schema public > src/types/database.types.ts
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 3. Development Seed Data
+`supabase/seed.sql` provides **development-only** sample receipts, verified expenses, and a draft report (it skips automatically if no `auth.users` record exists). Do not run `seed.sql` in production.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Database & Security Architecture
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+See [docs/database-architecture.md](docs/database-architecture.md) for the full Entity Relationship diagram, `ON DELETE` retention rules, and financial constraints.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Key Financial & Security Decisions
+- **Exact Numeric Precision:** Monetary values use `NUMERIC(18,4)` rather than floating-point types; missing values stay `NULL` rather than defaulting to `0`.
+- **Composite Ownership FKs:** Child tables (`processing_jobs`, `expenses`, `expense_items`, `report_items`) enforce same-owner and matching-currency constraints at the database level.
+- **Row Level Security:** Every table enables RLS using `auth.uid()`. Anonymous users have no access to financial records; system categories are read-only; `activity_logs` and `processing_jobs` mutations are restricted to trusted server operations.
+- **Private Storage:** Receipts and generated reports live in private buckets scoped to `<user-id>/<entity-id>/<filename>` and are accessed via authenticated sessions or short-lived signed URLs.
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Authentication & Session Architecture
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [docs/authentication.md](docs/authentication.md) for full details and manual Supabase Dashboard setup steps.
+
+- **Supabase Auth + SSR:** Email/password, Google OAuth (PKCE via `/auth/callback`), email verification (`/auth/confirm`, `/verify-email`), and password recovery (`/forgot-password`, `/reset-password`).
+- **Next.js 16 Proxy (`src/proxy.ts`):** Refreshes expiring auth cookies, redirects unauthenticated workspace requests to `/login?next=...`, and redirects authenticated users away from `/login` and `/register`.
+- **Server Guards (`src/lib/auth/`):** `getAuthenticatedUser()`, `requireAuthenticatedUser()`, and `getCurrentUserProfile()` verify sessions via `supabase.auth.getUser()` and deduplicate per-request via React `cache()`.
+- **Protected Workspace:** `/dashboard`, `/settings`, `/receipts`, `/expenses`, `/reports`, and `/analytics` are protected by both `src/proxy.ts` and `src/app/(workspace)/layout.tsx`.
+
+### Testing Authentication Locally
+1. Populate `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_APP_URL` in `.env.local`.
+2. Apply migrations (`npx supabase db push`) and configure Redirect URLs + Google OAuth in the Supabase Dashboard.
+3. Run `npm run dev` and test registration (`/register`), email confirmation, login (`/login`), password recovery (`/forgot-password`), protected route redirects, profile updates (`/settings`), and sign out.
+
+---
+
+## Workspace & Dashboard Architecture
+
+See [docs/dashboard-architecture.md](docs/dashboard-architecture.md) for full details.
+
+- **Persistent Workspace Shell:** Collapsible desktop sidebar, mobile navigation drawer, breadcrumbs, and user menu across `/dashboard`, `/receipts`, `/expenses`, `/reports`, `/analytics`, and `/settings`.
+- **Dashboard Overview (`/dashboard`):**
+  - URL-persisted date range (`7d`, `30d`, `this_month`, `last_month`, `this_year`, `all_time`, `custom`) and currency filters.
+  - 4 financial summary cards backed by PostgreSQL `NUMERIC(18,4)` RPCs (`get_dashboard_summary`).
+  - Recharts verified expense trend (`get_expense_trend`) and category breakdown (`get_category_breakdown`).
+  - 8-state receipt processing summary, recent receipts, recent expenses, recent reports, and `activity_logs` timeline.
+  - Onboarding workflow card derived from actual user records for new accounts.
+- **Workspace Page Foundations:** Server-filtered and paginated `/receipts`, `/expenses`, `/reports`, and `/analytics` pages alongside `/settings`.
+
+---
+
+## Implementation Status
+
+### Implemented
+- **Phase 01:** Next.js App Router initialization, Tailwind CSS v4 + `shadcn/ui`, error/404 boundaries, `/api/health`, environment handling.
+- **Phase 02:** LedgerIQ SVG brand identity, design system tokens, reusable fintech components, workspace shell, and 11-section landing page with interactive sample preview.
+- **Phase 03:** PostgreSQL migrations (9 tables, composite ownership FKs, financial triggers, RLS, private storage buckets, 15 default categories), `@supabase/ssr` browser/server clients, provisional `database.types.ts`, Zod draft/verified schemas, foundational data access services, and Supabase connectivity check in `/api/health`.
+- **Phase 04:** Complete Supabase authentication & authorization (login, register, Google OAuth PKCE, email verification, forgot/reset password, `src/proxy.ts` session refresh, server auth guards, profile settings, and protected workspace).
+- **Phase 05:** Persistent workspace layout, PostgreSQL aggregation RPCs (`202612110006_dashboard_aggregations.sql`), dashboard overview with Recharts trend & category breakdown, receipt status summary, recent tables, activity timeline, onboarding card, and workspace page foundations.
+
+### Planned (Upcoming Phases)
+- **Phase 06–07:** Multi-receipt upload pipeline and Google Gemini multimodal extraction.
+- **Phase 08:** Duplicate detection and side-by-side expense verification workspace.
+- **Phase 09:** PDF and Excel expense report generation and downloads.
