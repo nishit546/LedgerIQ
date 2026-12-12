@@ -1,59 +1,33 @@
 import type { Metadata } from "next";
-import { FileText, Receipt, UploadCloud } from "lucide-react";
+import { subDays } from "date-fns";
 import { APP_CONFIG } from "@/constants/app";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { tryCreateSupabaseServerClient } from "@/lib/supabase/server";
 import { receiptStatusSchema } from "@/lib/validations/receipt.schema";
+import { allowedMimeTypeSchema } from "@/features/receipts/schemas/receipt-upload.schema";
+import { getReceiptStatusSummary } from "@/features/dashboard/services/dashboard.service";
 import { PageHeader } from "@/components/shared/page-header";
-import { WorkspaceFilterBar } from "@/components/shared/workspace-filter-bar";
-import { TablePagination } from "@/components/shared/table-pagination";
-import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { StatusBadge, type ExpenseStatus } from "@/components/shared/status-badge";
+import { ReceiptsWorkspace } from "@/features/receipts/components/receipts-workspace";
 
 export const metadata: Metadata = {
   title: "Receipts",
-  description: "Manage uploaded receipt images and PDF documents.",
+  description: "Upload, preview, and manage receipt images and PDFs.",
 };
 
 const PAGE_SIZE = 15;
 
-const RECEIPT_STATUS_OPTIONS = [
-  { value: "uploaded", label: "Uploaded" },
-  { value: "queued", label: "Queued" },
-  { value: "processing", label: "Processing" },
-  { value: "extracted", label: "Extracted" },
-  { value: "needs_review", label: "Needs review" },
-  { value: "verified", label: "Verified" },
-  { value: "failed", label: "Failed" },
-  { value: "duplicate", label: "Duplicate" },
-];
-
-function mapReceiptBadge(status: string): { badge: ExpenseStatus; label: string } {
-  switch (status) {
-    case "verified":
-      return { badge: "verified", label: "Verified" };
-    case "extracted":
-      return { badge: "verified", label: "Extracted" };
-    case "needs_review":
-      return { badge: "needs_review", label: "Needs review" };
-    case "failed":
-      return { badge: "flagged", label: "Failed" };
-    case "duplicate":
-      return { badge: "duplicate", label: "Duplicate" };
-    case "processing":
-      return { badge: "pending", label: "Processing" };
-    case "queued":
-      return { badge: "pending", label: "Queued" };
-    default:
-      return { badge: "pending", label: "Uploaded" };
-  }
-}
-
 export default async function ReceiptsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    status?: string;
+    mime?: string;
+    date?: string;
+    sort?: string;
+    page?: string;
+  }>;
 }) {
   await requireAuthenticatedUser(APP_CONFIG.routes.receipts);
   const [params, supabase] = await Promise.all([
@@ -65,7 +39,7 @@ export default async function ReceiptsPage({
     return (
       <ErrorState
         title="Database connection not configured"
-        description="Configure Supabase environment variables to view your receipts."
+        description="Configure Supabase environment variables to manage your receipts."
       />
     );
   }
@@ -73,133 +47,126 @@ export default async function ReceiptsPage({
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const offset = (page - 1) * PAGE_SIZE;
   const searchQuery = params.q?.trim() ?? "";
-  const parsedStatus = receiptStatusSchema.safeParse(params.status);
-  const activeStatus = parsedStatus.success ? parsedStatus.data : undefined;
+
+  const statusParsed = receiptStatusSchema.safeParse(params.status);
+  const activeStatus = statusParsed.success ? statusParsed.data : undefined;
+
+  const mimeParsed = allowedMimeTypeSchema.safeParse(params.mime);
+  const activeMime = mimeParsed.success ? mimeParsed.data : undefined;
+
+  const dateFilter = params.date ?? "all";
+  const sort = params.sort ?? "newest";
 
   let query = supabase
     .from("receipts")
     .select(
-      "id, original_filename, mime_type, file_size, status, uploaded_at",
+      "id, original_filename, mime_type, file_size, file_hash, page_count, status, duplicate_of, uploaded_at, processed_at",
       { count: "exact" }
     )
-    .order("uploaded_at", { ascending: false })
     .range(offset, offset + PAGE_SIZE);
 
-  if (activeStatus) {
-    query = query.eq("status", activeStatus);
-  }
-  if (searchQuery) {
-    query = query.ilike("original_filename", `%${searchQuery}%`);
+  if (activeStatus) query = query.eq("status", activeStatus);
+  if (activeMime) query = query.eq("mime_type", activeMime);
+  if (searchQuery) query = query.ilike("original_filename", `%${searchQuery}%`);
+
+  if (dateFilter === "today") {
+    const startOfToday = new Date();
+    startOfToday.setUTCHours(0, 0, 0, 0);
+    query = query.gte("uploaded_at", startOfToday.toISOString());
+  } else if (dateFilter === "7d") {
+    query = query.gte("uploaded_at", subDays(new Date(), 7).toISOString());
+  } else if (dateFilter === "30d") {
+    query = query.gte("uploaded_at", subDays(new Date(), 30).toISOString());
   }
 
-  const { data, count, error } = await query;
-  const rows = (data ?? []).slice(0, PAGE_SIZE);
-  const hasNextPage = (data?.length ?? 0) > PAGE_SIZE;
+  if (sort === "oldest") {
+    query = query.order("uploaded_at", { ascending: true });
+  } else if (sort === "largest") {
+    query = query.order("file_size", { ascending: false });
+  } else if (sort === "name") {
+    query = query.order("original_filename", { ascending: true });
+  } else {
+    query = query.order("uploaded_at", { ascending: false });
+  }
+
+  const [listResult, statusSummary] = await Promise.all([
+    query,
+    getReceiptStatusSummary(supabase),
+  ]);
+
+  if (listResult.error) {
+    return (
+      <ErrorState
+        title="Unable to load receipts"
+        description="Failed to retrieve your receipt records. Please try again."
+      />
+    );
+  }
+
+  const rows = (listResult.data ?? []).slice(0, PAGE_SIZE);
+  const hasNextPage = (listResult.data?.length ?? 0) > PAGE_SIZE;
+  const totalCount = listResult.count ?? 0;
+
+  const counts = statusSummary.data;
+  const totalAll = counts
+    ? Object.values(counts).reduce((sum, n) => sum + n, 0)
+    : totalCount;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Receipts"
-        description="Uploaded receipt images and PDF documents scoped to your account."
-        badge={typeof count === "number" ? `${count} total` : undefined}
+        description="Upload receipt images and PDFs, verify file integrity, and manage your document queue."
+        badge={`${totalAll} total`}
       />
 
-      {/* Upload Area Foundation (Phase 06) */}
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-8 text-center">
-        <span className="flex size-10 items-center justify-center rounded-lg bg-accent text-primary">
-          <UploadCloud className="size-5" aria-hidden="true" />
-        </span>
-        <h2 className="mt-3 text-sm font-semibold text-foreground">
-          Receipt upload pipeline (Phase 06)
-        </h2>
-        <p className="mt-1 max-w-md text-xs text-muted-foreground">
-          Multi-file JPEG, PNG, WebP, and PDF upload with AI extraction will be
-          enabled here in the next phase.
-        </p>
-      </div>
-
-      <WorkspaceFilterBar
-        searchPlaceholder="Search by filename..."
-        initialSearch={searchQuery}
-        statusOptions={RECEIPT_STATUS_OPTIONS}
-        initialStatus={activeStatus ?? "all"}
-      />
-
-      {error ? (
-        <ErrorState description="Unable to load receipt records right now." />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={Receipt}
-          title="No receipts found"
-          description={
-            searchQuery || activeStatus
-              ? "No receipts match your active filters."
-              : "Receipts you upload will appear here."
-          }
-        />
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-border bg-muted/40 text-[11px] text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Filename</th>
-                  <th className="px-4 py-3 font-medium">Type</th>
-                  <th className="px-4 py-3 text-right font-medium">Size</th>
-                  <th className="px-4 py-3 font-medium">Uploaded</th>
-                  <th className="px-4 py-3 text-right font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((item) => {
-                  const badge = mapReceiptBadge(item.status);
-                  const sizeKb = Math.max(1, Math.round(item.file_size / 1024));
-                  return (
-                    <tr key={item.id}>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <FileText
-                            className="size-3.5 shrink-0 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          <span className="max-w-[260px] truncate font-medium text-foreground">
-                            {item.original_filename}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-muted-foreground">
-                        {item.mime_type}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono text-muted-foreground tabular-nums">
-                        {sizeKb} KB
-                      </td>
-                      <td className="px-4 py-3 font-mono text-muted-foreground">
-                        {item.uploaded_at.slice(0, 10)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <StatusBadge
-                          status={badge.badge}
-                          labelOverride={badge.label}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      {counts ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Uploaded</p>
+            <p className="mt-1 font-mono text-xl font-semibold text-foreground tabular-nums">
+              {counts.uploaded}
+            </p>
           </div>
-          <TablePagination
-            basePath={APP_CONFIG.routes.receipts}
-            page={page}
-            pageSize={PAGE_SIZE}
-            hasNextPage={hasNextPage}
-            searchParams={{
-              q: searchQuery || undefined,
-              status: activeStatus,
-            }}
-          />
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Needs review</p>
+            <p className="mt-1 font-mono text-xl font-semibold text-foreground tabular-nums">
+              {counts.needs_review}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Duplicates</p>
+            <p className="mt-1 font-mono text-xl font-semibold text-foreground tabular-nums">
+              {counts.duplicate}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">Failed</p>
+            <p className="mt-1 font-mono text-xl font-semibold text-foreground tabular-nums">
+              {counts.failed}
+            </p>
+          </div>
         </div>
-      )}
+      ) : null}
+
+      <ReceiptsWorkspace
+        receipts={rows}
+        page={page}
+        pageSize={PAGE_SIZE}
+        hasNextPage={hasNextPage}
+        initialSearch={searchQuery}
+        initialStatus={activeStatus ?? "all"}
+        initialMime={activeMime ?? "all"}
+        initialDateRange={dateFilter}
+        initialSort={sort}
+        searchParams={{
+          q: searchQuery || undefined,
+          status: activeStatus,
+          mime: activeMime,
+          date: dateFilter !== "all" ? dateFilter : undefined,
+          sort: sort !== "newest" ? sort : undefined,
+        }}
+      />
     </div>
   );
 }

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit false --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .next/test-dist src/features/receipts/__tests__/upload-utils.test.ts && node --test .next/test-dist/features/receipts/__tests__/upload-utils.test.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -21,8 +22,10 @@
     "lucide-react": "^1.90.0",
     "motion": "^15.0.2",
     "next": "16.5.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-dropzone": "^20.2.1",
     "react-hook-form": "^7.93.0",
     "recharts": "^3.11.3",
     "server-only": "^0.0.1",
