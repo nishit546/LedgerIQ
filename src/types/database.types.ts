@@ -549,6 +549,15 @@ export type Database = {
           expense_count: number;
         }[];
       };
+      log_user_activity: {
+        Args: {
+          p_entity_type: string;
+          p_entity_id: string | null;
+          p_action: string;
+          p_metadata?: Json | null;
+        };
+        Returns: string;
+      };
     };
     Enums: {
       receipt_status:
