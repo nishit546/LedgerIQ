@@ -1,0 +1,31 @@
+export const EXTRACTION_CONFIG = {
+  schemaVersion: "1.0.0",
+  defaultGeminiModel: "gemini-2.5-flash",
+  maxConcurrentProcessing: 2,
+  maxBatchSize: 20,
+  maxAutoRetries: 2,
+  maxPdfPages: 10,
+  minPdfTextCharsPerPage: 40,
+  staleJobTimeoutSeconds: 180,
+  providerTimeoutMs: 45_000,
+  financialToleranceAbsolute: 0.05,
+  financialToleranceRatio: 0.01,
+} as const;
+
+export const DEFAULT_EXPENSE_CATEGORIES = [
+  "Food & Dining",
+  "Travel",
+  "Accommodation",
+  "Transportation",
+  "Office Supplies",
+  "Shopping",
+  "Groceries",
+  "Healthcare",
+  "Utilities",
+  "Software & Subscriptions",
+  "Entertainment",
+  "Fuel",
+  "Education",
+  "Business Expenses",
+  "Uncategorized",
+] as const;
