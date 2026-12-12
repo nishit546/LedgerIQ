@@ -199,11 +199,19 @@ See [docs/expense-verification.md](docs/expense-verification.md) for the complet
 
 ---
 
+## Expense Report Generation & Exports (Phase 09)
+
+See [docs/report-generation.md](docs/report-generation.md) for the complete calculation engine, immutable snapshot policy, and export specifications.
+
+- **Reports Workspace (`/reports`):** Summary cards (`Total`, `Draft`, `Finalized`, `Archived`), search, status/currency filters, sorting, pagination, and export availability indicators.
+- **5-Step Report Builder (`/reports/new`, `/reports/[id]/edit`):** Guided workflow for report details, atomic `LIQ-YYYY-NNNN` reference generation, automatic/manual/preselected verified expense selection (`Create expense report` shortcut from `/expenses`), section & grouping configuration, live `ReportPreview`, and draft saving or finalization.
+- **Immutable Snapshots & Lifecycle (`/reports/[id]`):** Finalizing freezes `report_items.expense_snapshot` and `reports.report_snapshot` (enforced by PostgreSQL triggers), with safe archiving, restoring, and duplicating as a new draft.
+- **Multi-Format Exports:** Canonical `Decimal.js`-aggregated data rendered to **PDF** (`jsPDF` + `jspdf-autotable`), **Excel** (`ExcelJS` multi-sheet workbook with numeric cells & formula-injection protection), and **CSV** (RFC 4180 UTF-8 with formula sanitization), stored in the private `reports` Supabase bucket and streamed via authorized download routes.
+
+---
+
 ## Implementation Status
 
 ### Implemented
-- **Phase 01–07:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, Bulk Receipt Upload + Previews, and Gemini AI Extraction Engine.
-- **Phase 08:** Expense verification workspace, `decimal.js` validation, optimistic concurrency, revision history, bulk verification, and explainable duplicate detection.
-
-### Planned (Upcoming Phases)
-- **Phase 09:** PDF and Excel expense report generation and downloads.
+- **Phase 01–08:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, Bulk Receipt Upload + Previews, Gemini AI Extraction Engine, and Expense Verification + Duplicate Detection.
+- **Phase 09:** Professional expense report builder, `Decimal.js` financial aggregation, immutable finalized snapshots, and PDF / Excel / CSV export & download system.

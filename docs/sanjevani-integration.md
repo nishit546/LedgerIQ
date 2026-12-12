@@ -43,6 +43,15 @@ This document records the exact files inspected in `https://github.com/nishit546
 
 ---
 
-## 4. Licensing & Attribution
+## 4. Phase 09 Inspection (PDF & Report Generation)
+
+During Phase 09, `backend/package.json`, `frontend/package.json`, `ingestion/requirements.txt`, and `frontend/src/components/reports/ReportsPage.jsx` in `nishit546/Sanjevani` were inspected:
+- `ingestion/requirements.txt` contains `camelot-py`, `pdfplumber`, `pandas`, and `openpyxl` for *parsing/ingesting* input documents, not generating financial reports.
+- `frontend/src/components/reports/ReportsPage.jsx` is a React UI view (`CurrentBillCard`, `HistoryList`, `AnalyticsCharts`, `InsightsPanel`) with no PDF/Excel/CSV report generation utilities.
+- Consequently, LedgerIQ's Phase 09 reporting engine (`jsPDF`, `jspdf-autotable`, `ExcelJS`, and CSV exporter) was designed and implemented independently in TypeScript.
+
+---
+
+## 5. Licensing & Attribution
 
 Sanjevani is licensed under the MIT License (`Copyright (c) 2026 Rachit Kakkad`). LedgerIQ implements original TypeScript equivalents tailored to Next.js App Router, Supabase RLS/Storage, and `@google/genai`.

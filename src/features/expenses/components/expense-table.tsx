@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
+  FileSpreadsheet,
   FileText,
   Loader2,
   Wallet,
@@ -165,6 +166,35 @@ export function ExpenseTable({
     }
   }
 
+  function handleCreateReportFromSelection() {
+    const selectedRows = expenses.filter((e) => selectedIds.includes(e.id));
+    if (selectedRows.length === 0) return;
+
+    const unverified = selectedRows.filter((e) => e.status !== "verified");
+    const currencies = new Set(
+      selectedRows.map((e) => (e.currency || "INR").toUpperCase())
+    );
+
+    if (unverified.length > 0) {
+      toast.error(
+        `${unverified.length} selected expense(s) are not verified. Only verified expenses can be added to a report.`
+      );
+      return;
+    }
+    if (currencies.size > 1) {
+      toast.error(
+        "Selected expenses use multiple currencies. Please select expenses in a single currency."
+      );
+      return;
+    }
+
+    router.push(
+      `${APP_CONFIG.routes.reports}/new?expenseIds=${encodeURIComponent(
+        selectedRows.map((e) => e.id).join(",")
+      )}`
+    );
+  }
+
   if (expenses.length === 0) {
     return (
       <EmptyState
@@ -207,6 +237,17 @@ export function ExpenseTable({
                 ))}
               </SelectContent>
             </Select>
+
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={handleCreateReportFromSelection}
+              disabled={bulkBusy}
+            >
+              <FileSpreadsheet className="size-3.5" aria-hidden="true" />
+              Create expense report
+            </Button>
 
             <Button
               type="button"
