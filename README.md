@@ -161,16 +161,27 @@ See [docs/dashboard-architecture.md](docs/dashboard-architecture.md) for full de
 
 ---
 
+## Receipt Upload & Document Management (Phase 06)
+
+See [docs/receipt-upload-architecture.md](docs/receipt-upload-architecture.md) for the complete upload lifecycle, validation strategy, and Sanjevani reference notes.
+
+- **Supported Formats:** JPEG, JPG, PNG, WebP, PDF (max 10 MB/file, 20 files/batch, 3 concurrent uploads via `src/constants/upload-config.ts`).
+- **Secure Upload Pipeline:**
+  - `POST /api/receipts/upload/init` — Authenticates user, checks exact SHA-256 duplicates, and issues a signed Supabase Storage upload URL (`<user-id>/<receipt-id>/<uuid>-<sanitized-filename>`).
+  - Direct XHR upload with real byte-level progress and `AbortSignal` cancellation.
+  - `POST /api/receipts/upload/complete` — Server-side magic-byte inspection, authoritative SHA-256 hashing, idempotent `receipts` insert, and `log_user_activity` audit event.
+  - `POST /api/receipts/upload/abort` — Orphaned storage object cleanup.
+- **Receipt Management (`/receipts`):** Search, status/MIME/date filters, sorting, pagination, bulk selection/deletion (respecting verified expense & report dependencies), and on-demand signed URL previews (`ImagePreview` + lazy-loaded `PdfPreview` via `pdfjs-dist`).
+
+---
+
 ## Implementation Status
 
 ### Implemented
-- **Phase 01:** Next.js App Router initialization, Tailwind CSS v4 + `shadcn/ui`, error/404 boundaries, `/api/health`, environment handling.
-- **Phase 02:** LedgerIQ SVG brand identity, design system tokens, reusable fintech components, workspace shell, and 11-section landing page with interactive sample preview.
-- **Phase 03:** PostgreSQL migrations (9 tables, composite ownership FKs, financial triggers, RLS, private storage buckets, 15 default categories), `@supabase/ssr` browser/server clients, provisional `database.types.ts`, Zod draft/verified schemas, foundational data access services, and Supabase connectivity check in `/api/health`.
-- **Phase 04:** Complete Supabase authentication & authorization (login, register, Google OAuth PKCE, email verification, forgot/reset password, `src/proxy.ts` session refresh, server auth guards, profile settings, and protected workspace).
-- **Phase 05:** Persistent workspace layout, PostgreSQL aggregation RPCs (`202612110006_dashboard_aggregations.sql`), dashboard overview with Recharts trend & category breakdown, receipt status summary, recent tables, activity timeline, onboarding card, and workspace page foundations.
+- **Phase 01–05:** Next.js App Router, LedgerIQ design system & landing page, Supabase PostgreSQL migrations + RLS + Storage policies, Supabase Auth + SSR (`src/proxy.ts`), and Dashboard + Workspace shell.
+- **Phase 06:** Bulk receipt upload queue, magic-byte & SHA-256 duplicate detection, direct-to-Supabase Storage signed uploads, image/PDF previews, and receipt management (`/receipts`, `/api/receipts/*`, `202612120001_activity_log_rpc.sql`).
 
 ### Planned (Upcoming Phases)
-- **Phase 06–07:** Multi-receipt upload pipeline and Google Gemini multimodal extraction.
-- **Phase 08:** Duplicate detection and side-by-side expense verification workspace.
+- **Phase 07:** Google Gemini multimodal extraction & OCR processing pipeline.
+- **Phase 08:** Semantic duplicate detection and side-by-side expense verification workspace.
 - **Phase 09:** PDF and Excel expense report generation and downloads.
