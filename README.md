@@ -187,12 +187,23 @@ See [docs/ai-extraction-architecture.md](docs/ai-extraction-architecture.md) for
 
 ---
 
+## Expense Verification & Duplicate Detection (Phase 08)
+
+See [docs/expense-verification.md](docs/expense-verification.md) for the complete verification rules, optimistic concurrency model, and duplicate scoring design.
+
+- **Expenses Workspace (`/expenses`):** Currency-isolated verified summary metrics, status tabs with live counts (`All`, `Needs review`, `Verified`, `Drafts`, `Rejected`), duplicate warnings filter, search/category/currency filtering, pagination, and bulk verify / bulk category update.
+- **Side-by-Side Review (`/expenses/[id]`):** Split-screen `ExpenseReviewWorkspace` pairing `ImagePreview` or lazy-loaded `PdfPreview` with editable financial fields, itemized line-item editor, original AI extraction reference & restore, real-time `decimal.js` validation, and `expense_revisions` audit timeline.
+- **Manual Entry (`/expenses/new`):** Direct expense creation with optional immediate verification.
+- **Intelligent Duplicate Detection:** Deterministic, explainable multi-signal scoring (`merchant-normalization`, `string-similarity`, `duplicate-scoring`) persisted in `expense_duplicate_candidates` with side-by-side `DuplicateComparisonDialog` (`Keep both`, `Mark current as duplicate`, `Mark candidate as duplicate`).
+- **Optimistic Concurrency & Integrity:** `revision` checks on all mutations, verified-edit revocation back to `needs_review`, rejection with reason + restoration, and user-scoped custom category management (`/api/categories`).
+
+---
+
 ## Implementation Status
 
 ### Implemented
-- **Phase 01–06:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, and Bulk Receipt Upload + Previews.
-- **Phase 07:** Gemini multimodal & PDF extraction engine, financial validation, category resolution, persistent processing jobs, batch extraction UI, and read-only extraction result preview.
+- **Phase 01–07:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, Bulk Receipt Upload + Previews, and Gemini AI Extraction Engine.
+- **Phase 08:** Expense verification workspace, `decimal.js` validation, optimistic concurrency, revision history, bulk verification, and explainable duplicate detection.
 
 ### Planned (Upcoming Phases)
-- **Phase 08:** Semantic duplicate detection and editable side-by-side expense verification workspace.
 - **Phase 09:** PDF and Excel expense report generation and downloads.
