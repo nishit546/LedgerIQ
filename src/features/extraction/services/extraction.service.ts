@@ -19,6 +19,7 @@ import {
   completeProcessingJob,
   failProcessingJob,
 } from "@/features/extraction/services/processing-job.service";
+import { evaluateDuplicateCandidatesForExpense } from "@/features/expenses/services/duplicate-detection.service";
 
 export interface ProcessReceiptResult {
   receiptId: string;
@@ -198,6 +199,12 @@ export async function processReceiptExtraction(params: {
         expense: expensePayload,
         lineItems: lineItemsPayload,
       });
+
+      await evaluateDuplicateCandidatesForExpense(
+        supabase,
+        userId,
+        expenseId
+      ).catch(() => {});
 
       return {
         receiptId,
