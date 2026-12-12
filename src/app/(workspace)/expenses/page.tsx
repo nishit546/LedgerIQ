@@ -172,11 +172,15 @@ export default async function ExpensesPage({
                         {item.transaction_date || "Missing"}
                       </td>
                       <td className="px-4 py-3 text-right text-foreground">
-                        {item.total_amount !== null ? (
+                        {item.total_amount !== null && item.currency ? (
                           <FinancialAmount
                             amount={Number(item.total_amount)}
                             currency={item.currency}
                           />
+                        ) : item.total_amount !== null ? (
+                          <span className="font-mono tabular-nums">
+                            {Number(item.total_amount).toFixed(2)} (No currency)
+                          </span>
                         ) : (
                           <span className="text-muted-foreground">
                             Unavailable

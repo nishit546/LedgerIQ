@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useReceiptUpload } from "@/features/receipts/hooks/use-receipt-upload";
+import { useReceiptProcessing } from "@/features/extraction/hooks/use-receipt-processing";
 import { ReceiptUploadZone } from "@/features/receipts/components/receipt-upload-zone";
 import { UploadQueue } from "@/features/receipts/components/upload-queue";
+import { BatchProcessingPanel } from "@/features/extraction/components/batch-processing-panel";
 import { ReceiptFilters } from "@/features/receipts/components/receipt-filters";
 import { ReceiptTable } from "@/features/receipts/components/receipt-table";
 import { ReceiptPreviewDialog } from "@/features/receipts/components/receipt-preview";
+import { ExtractionResultDialog } from "@/features/extraction/components/extraction-result";
 import { ReceiptDeleteDialog } from "@/features/receipts/components/receipt-delete-dialog";
 import type { ReceiptRecord } from "@/features/receipts/services/receipt.service";
 
@@ -51,12 +54,42 @@ export function ReceiptsWorkspace({
     clearQueue,
   } = useReceiptUpload();
 
+  const {
+    processingMap,
+    isBatchRunning,
+    processSingleReceipt,
+    processBatch,
+  } = useReceiptProcessing();
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [previewReceipt, setPreviewReceipt] = useState<ReceiptRecord | null>(
     null
   );
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [extractionReceiptId, setExtractionReceiptId] = useState<string | null>(
+    null
+  );
+  const [extractionOpen, setExtractionOpen] = useState(false);
   const [deleteIds, setDeleteIds] = useState<string[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const eligibleIds = useMemo(
+    () =>
+      receipts
+        .filter(
+          (r) =>
+            r.status === "uploaded" ||
+            r.status === "failed" ||
+            r.status === "duplicate"
+        )
+        .map((r) => r.id),
+    [receipts]
+  );
+
+  const selectedEligibleIds = useMemo(
+    () => selectedIds.filter((id) => eligibleIds.includes(id)),
+    [selectedIds, eligibleIds]
+  );
 
   async function handleViewDuplicate(duplicateOfId: string) {
     const localMatch = receipts.find((r) => r.id === duplicateOfId);
@@ -108,6 +141,14 @@ export function ReceiptsWorkspace({
         onKeepDuplicate={keepDuplicate}
       />
 
+      <BatchProcessingPanel
+        eligibleIds={eligibleIds}
+        selectedEligibleIds={selectedEligibleIds}
+        isBatchRunning={isBatchRunning}
+        onProcessEligible={() => processBatch(eligibleIds)}
+        onProcessSelected={() => processBatch(selectedEligibleIds)}
+      />
+
       <ReceiptFilters
         initialSearch={initialSearch}
         initialStatus={initialStatus}
@@ -123,10 +164,18 @@ export function ReceiptsWorkspace({
         hasNextPage={hasNextPage}
         hasActiveFilters={hasActiveFilters}
         searchParams={searchParams}
+        processingMap={processingMap}
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
         onPreview={(receipt) => {
           setPreviewReceipt(receipt);
           setPreviewOpen(true);
         }}
+        onViewExtraction={(id) => {
+          setExtractionReceiptId(id);
+          setExtractionOpen(true);
+        }}
+        onProcess={processSingleReceipt}
         onViewDuplicate={handleViewDuplicate}
         onDeleteRequest={(ids) => {
           setDeleteIds(ids);
@@ -140,11 +189,20 @@ export function ReceiptsWorkspace({
         onOpenChange={setPreviewOpen}
       />
 
+      <ExtractionResultDialog
+        receiptId={extractionReceiptId}
+        open={extractionOpen}
+        onOpenChange={setExtractionOpen}
+      />
+
       <ReceiptDeleteDialog
         receiptIds={deleteIds}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        onDeleted={() => router.refresh()}
+        onDeleted={() => {
+          setSelectedIds([]);
+          router.refresh();
+        }}
       />
     </div>
   );

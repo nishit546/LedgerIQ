@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import {
   Copy,
   Download,
   Eye,
+  FileSearch,
   FileText,
+  Loader2,
   MoreHorizontal,
   Receipt,
+  RotateCcw,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { APP_CONFIG } from "@/constants/app";
@@ -23,6 +26,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge, type ExpenseStatus } from "@/components/shared/status-badge";
 import { TablePagination } from "@/components/shared/table-pagination";
 import type { ReceiptRecord } from "@/features/receipts/services/receipt.service";
+import type { ReceiptProcessingState } from "@/features/extraction/hooks/use-receipt-processing";
 import {
   formatFileSize,
   formatMimeLabel,
@@ -56,7 +60,12 @@ interface ReceiptTableProps {
   hasNextPage: boolean;
   hasActiveFilters: boolean;
   searchParams: Record<string, string | undefined>;
+  processingMap: Record<string, ReceiptProcessingState>;
+  selectedIds: string[];
+  onSelectedIdsChange: (ids: string[]) => void;
   onPreview: (receipt: ReceiptRecord) => void;
+  onViewExtraction: (receiptId: string) => void;
+  onProcess: (receiptId: string, isRetry: boolean) => void;
   onViewDuplicate: (duplicateOfId: string) => void;
   onDeleteRequest: (receiptIds: string[]) => void;
 }
@@ -68,26 +77,31 @@ export function ReceiptTable({
   hasNextPage,
   hasActiveFilters,
   searchParams,
+  processingMap,
+  selectedIds,
+  onSelectedIdsChange,
   onPreview,
+  onViewExtraction,
+  onProcess,
   onViewDuplicate,
   onDeleteRequest,
 }: ReceiptTableProps) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
   const allOnPageSelected =
     receipts.length > 0 && receipts.every((r) => selectedIds.includes(r.id));
 
   function toggleSelectAll() {
     if (allOnPageSelected) {
-      setSelectedIds([]);
+      onSelectedIdsChange([]);
     } else {
-      setSelectedIds(receipts.map((r) => r.id));
+      onSelectedIdsChange(receipts.map((r) => r.id));
     }
   }
 
   function toggleRow(id: string) {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    onSelectedIdsChange(
+      selectedIds.includes(id)
+        ? selectedIds.filter((item) => item !== id)
+        : [...selectedIds, id]
     );
   }
 
@@ -129,7 +143,7 @@ export function ReceiptTable({
               type="button"
               variant="ghost"
               size="xs"
-              onClick={() => setSelectedIds([])}
+              onClick={() => onSelectedIdsChange([])}
             >
               Deselect
             </Button>
@@ -171,8 +185,22 @@ export function ReceiptTable({
             </thead>
             <tbody className="divide-y divide-border">
               {receipts.map((item) => {
-                const badge = mapReceiptBadge(item.status);
+                const activeState = processingMap[item.id];
+                const isExtracting = activeState?.stage === "extracting";
+                const badge = mapReceiptBadge(
+                  isExtracting ? "processing" : item.status
+                );
                 const checked = selectedIds.includes(item.id);
+                const canExtract =
+                  !isExtracting &&
+                  (item.status === "uploaded" ||
+                    item.status === "duplicate");
+                const canRetry =
+                  !isExtracting && item.status === "failed";
+                const hasExtraction =
+                  item.status === "extracted" ||
+                  item.status === "needs_review" ||
+                  item.status === "verified";
                 return (
                   <tr
                     key={item.id}
@@ -215,10 +243,17 @@ export function ReceiptTable({
                       {item.uploaded_at.slice(0, 10)}
                     </td>
                     <td className="px-3 py-3 text-right">
-                      <StatusBadge
-                        status={badge.badge}
-                        labelOverride={badge.label}
-                      />
+                      {isExtracting ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800">
+                          <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                          Extracting
+                        </span>
+                      ) : (
+                        <StatusBadge
+                          status={badge.badge}
+                          labelOverride={badge.label}
+                        />
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <DropdownMenu>
@@ -228,7 +263,7 @@ export function ReceiptTable({
                         >
                           <MoreHorizontal className="size-4" aria-hidden="true" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
+                        <DropdownMenuContent align="end" className="w-52">
                           <DropdownMenuItem
                             onClick={() => onPreview(item)}
                             className="cursor-pointer gap-2 text-xs"
@@ -236,6 +271,33 @@ export function ReceiptTable({
                             <Eye className="size-3.5" aria-hidden="true" />
                             View receipt
                           </DropdownMenuItem>
+                          {hasExtraction ? (
+                            <DropdownMenuItem
+                              onClick={() => onViewExtraction(item.id)}
+                              className="cursor-pointer gap-2 text-xs"
+                            >
+                              <FileSearch className="size-3.5" aria-hidden="true" />
+                              View extracted data
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canExtract ? (
+                            <DropdownMenuItem
+                              onClick={() => onProcess(item.id, false)}
+                              className="cursor-pointer gap-2 text-xs"
+                            >
+                              <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+                              Extract financial data
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canRetry ? (
+                            <DropdownMenuItem
+                              onClick={() => onProcess(item.id, true)}
+                              className="cursor-pointer gap-2 text-xs"
+                            >
+                              <RotateCcw className="size-3.5" aria-hidden="true" />
+                              Retry extraction
+                            </DropdownMenuItem>
+                          ) : null}
                           <DropdownMenuItem
                             onClick={() => handleDownload(item.id)}
                             className="cursor-pointer gap-2 text-xs"
