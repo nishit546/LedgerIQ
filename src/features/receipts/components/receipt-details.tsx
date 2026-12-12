@@ -1,15 +1,24 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { Check, Download, Loader2, Pencil, X } from "lucide-react";
+import { ArrowRight, Check, Download, Loader2, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
+import { APP_CONFIG } from "@/constants/app";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FinancialAmount } from "@/components/shared/financial-amount";
 import { StatusBadge, type ExpenseStatus } from "@/components/shared/status-badge";
 import { ImagePreview } from "@/features/receipts/components/image-preview";
 import { ProcessingTimeline } from "@/features/receipts/components/processing-timeline";
+import { ExtractionWarnings } from "@/features/extraction/components/extraction-warnings";
+import {
+  ExtractedLineItems,
+  type LineItemRow,
+} from "@/features/extraction/components/extracted-line-items";
+import type { ValidationFlag } from "@/features/extraction/types/extraction.types";
 import type { ReceiptRecord } from "@/features/receipts/services/receipt.service";
 import {
   formatFileSize,
@@ -51,12 +60,33 @@ function mapBadge(status: string): { badge: ExpenseStatus; label: string } {
   }
 }
 
+export interface ReceiptLinkedExpense {
+  id: string;
+  merchant_name: string | null;
+  receipt_number: string | null;
+  transaction_date: string | null;
+  currency: string | null;
+  subtotal: number | null;
+  tax_amount: number | null;
+  discount_amount: number | null;
+  total_amount: number | null;
+  payment_method: string | null;
+  status: string;
+  extraction_method: string | null;
+  validation_flags: unknown;
+  categories: { name: string } | Array<{ name: string }> | null;
+}
+
 export function ReceiptDetailsView({
   receipt,
   signedUrl,
+  expense = null,
+  lineItems = [],
 }: {
   receipt: ReceiptRecord;
   signedUrl: string;
+  expense?: ReceiptLinkedExpense | null;
+  lineItems?: LineItemRow[];
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -204,6 +234,76 @@ export function ReceiptDetailsView({
             processedAt={receipt.processed_at}
           />
         </div>
+
+        {expense ? (
+          <div className="space-y-4 rounded-xl border border-border bg-card p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Extracted Expense Summary
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  AI-extracted draft — requires human verification in Phase 08
+                </p>
+              </div>
+              <Link
+                href={APP_CONFIG.routes.expenses}
+                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
+                Expenses
+                <ArrowRight className="size-3" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <ExtractionWarnings
+              flags={
+                Array.isArray(expense.validation_flags)
+                  ? (expense.validation_flags as ValidationFlag[])
+                  : []
+              }
+            />
+
+            <dl className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <dt className="text-muted-foreground">Merchant</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {expense.merchant_name || "Missing"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Transaction date</dt>
+                <dd className="mt-0.5 font-mono font-medium text-foreground">
+                  {expense.transaction_date || "Missing"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Category</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {(Array.isArray(expense.categories)
+                    ? expense.categories[0]?.name
+                    : expense.categories?.name) ?? "Uncategorized"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">Total amount</dt>
+                <dd className="mt-0.5 font-semibold text-foreground">
+                  {expense.total_amount !== null && expense.currency ? (
+                    <FinancialAmount
+                      amount={Number(expense.total_amount)}
+                      currency={expense.currency}
+                    />
+                  ) : expense.total_amount !== null ? (
+                    `${Number(expense.total_amount).toFixed(2)} (No currency)`
+                  ) : (
+                    "Missing"
+                  )}
+                </dd>
+              </div>
+            </dl>
+
+            <ExtractedLineItems items={lineItems} currency={expense.currency} />
+          </div>
+        ) : null}
       </div>
     </div>
   );

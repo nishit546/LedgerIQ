@@ -40,10 +40,36 @@ export default async function ReceiptDetailPage({
     notFound();
   }
 
-  const signedUrl = await createReceiptSignedPreviewUrl(
-    supabase,
-    receipt.storage_path
-  );
+  const [signedUrl, expenseRes] = await Promise.all([
+    createReceiptSignedPreviewUrl(supabase, receipt.storage_path),
+    supabase
+      .from("expenses")
+      .select(
+        "id, merchant_name, receipt_number, transaction_date, currency, subtotal, tax_amount, discount_amount, total_amount, payment_method, status, extraction_method, validation_flags, categories(name)"
+      )
+      .eq("receipt_id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  let lineItems: Array<{
+    id: string;
+    item_name: string;
+    quantity: number | null;
+    unit_price: number | null;
+    tax_amount: number | null;
+    total_price: number | null;
+  }> = [];
+
+  if (expenseRes.data?.id) {
+    const itemsRes = await supabase
+      .from("expense_items")
+      .select("id, item_name, quantity, unit_price, tax_amount, total_price")
+      .eq("expense_id", expenseRes.data.id)
+      .eq("user_id", user.id)
+      .order("position", { ascending: true });
+    lineItems = itemsRes.data ?? [];
+  }
 
   return (
     <div className="space-y-6">
@@ -60,7 +86,12 @@ export default async function ReceiptDetailPage({
         </h1>
       </div>
 
-      <ReceiptDetailsView receipt={receipt} signedUrl={signedUrl} />
+      <ReceiptDetailsView
+        receipt={receipt}
+        signedUrl={signedUrl}
+        expense={expenseRes.data ?? null}
+        lineItems={lineItems}
+      />
     </div>
   );
 }
