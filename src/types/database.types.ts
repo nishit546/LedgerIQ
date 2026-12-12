@@ -226,7 +226,7 @@ export type Database = {
           receipt_number: string | null;
           transaction_date: string | null;
           description: string | null;
-          currency: string;
+          currency: string | null;
           subtotal: number | null;
           tax_amount: number | null;
           discount_amount: number | null;
@@ -251,7 +251,7 @@ export type Database = {
           receipt_number?: string | null;
           transaction_date?: string | null;
           description?: string | null;
-          currency?: string;
+          currency?: string | null;
           subtotal?: number | null;
           tax_amount?: number | null;
           discount_amount?: number | null;
@@ -276,7 +276,7 @@ export type Database = {
           receipt_number?: string | null;
           transaction_date?: string | null;
           description?: string | null;
-          currency?: string;
+          currency?: string | null;
           subtotal?: number | null;
           tax_amount?: number | null;
           discount_amount?: number | null;
@@ -557,6 +557,45 @@ export type Database = {
           p_metadata?: Json | null;
         };
         Returns: string;
+      };
+      acquire_processing_job: {
+        Args: {
+          p_receipt_id: string;
+          p_processing_method: string;
+          p_provider: string;
+          p_model_name?: string | null;
+          p_stale_seconds?: number;
+        };
+        Returns: {
+          acquired: boolean;
+          job_id: string | null;
+          attempt_number: number;
+          reason: string | null;
+        }[];
+      };
+      complete_processing_job: {
+        Args: {
+          p_job_id: string;
+          p_receipt_id: string;
+          p_receipt_status: Database["public"]["Enums"]["receipt_status"];
+          p_raw_ocr_text: string | null;
+          p_extracted_data: Json;
+          p_extraction_metadata: Json;
+          p_processing_time_ms: number;
+          p_expense: Json;
+          p_line_items?: Json;
+        };
+        Returns: string;
+      };
+      fail_processing_job: {
+        Args: {
+          p_job_id: string;
+          p_receipt_id: string;
+          p_error_code: string;
+          p_error_message: string;
+          p_processing_time_ms?: number;
+        };
+        Returns: undefined;
       };
     };
     Enums: {

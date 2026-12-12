@@ -251,7 +251,7 @@ export async function getRecentExpenses(
       categoryName: cat?.name ?? "Uncategorized",
       categoryColor: cat?.color ?? null,
       transactionDate: row.transaction_date,
-      currency: row.currency,
+      currency: row.currency ?? "INR",
       totalAmount:
         row.total_amount !== null && row.total_amount !== undefined
           ? Number(row.total_amount)

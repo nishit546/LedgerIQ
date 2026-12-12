@@ -6,7 +6,7 @@ export interface ExpenseListItem {
   category_id: string | null;
   merchant_name: string | null;
   transaction_date: string | null;
-  currency: string;
+  currency: string | null;
   total_amount: number | null;
   status: PublicEnums["expense_status"];
   verified_at: string | null;
