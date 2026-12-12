@@ -98,7 +98,7 @@ export async function extractPdfPageCountClient(
   try {
     const pdfjs = await import("pdfjs-dist");
     if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-      pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
     }
     const copy = new Uint8Array(bytes.byteLength);
     copy.set(bytes);

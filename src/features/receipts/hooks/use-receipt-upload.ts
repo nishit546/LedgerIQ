@@ -63,12 +63,28 @@ export function useReceiptUpload() {
         return;
       }
 
-      const accepted = incomingFiles.slice(0, availableSlots);
+      const currentBatchBytes = queue.reduce((sum, i) => sum + i.fileSize, 0);
+      const accepted: File[] = [];
+      let runningBytes = currentBatchBytes;
+
+      for (const f of incomingFiles.slice(0, availableSlots)) {
+        if (runningBytes + f.size > UPLOAD_CONFIG.maxBatchSizeBytes) {
+          toast.warning(
+            `Skipped "${f.name}": combined batch size cannot exceed 100 MB.`
+          );
+          continue;
+        }
+        runningBytes += f.size;
+        accepted.push(f);
+      }
+
       if (incomingFiles.length > availableSlots) {
         toast.warning(
-          `Only ${availableSlots} file(s) added. Maximum ${UPLOAD_CONFIG.maxFilesPerBatch} files per batch.`
+          `Only ${availableSlots} file(s) allowed. Maximum ${UPLOAD_CONFIG.maxFilesPerBatch} files per batch.`
         );
       }
+
+      if (accepted.length === 0) return;
 
       const newItems: UploadQueueItem[] = accepted.map((file) => {
         const localId = crypto.randomUUID();
@@ -124,6 +140,25 @@ export function useReceiptUpload() {
           }
 
           const fileHash = await computeSha256Hex(bytes);
+
+          // Check for exact duplicate already in the current upload queue
+          const inBatchDup = queue.find(
+            (existing) =>
+              existing.localId !== item.localId &&
+              existing.fileHash === fileHash &&
+              existing.status !== "failed" &&
+              existing.status !== "cancelled"
+          );
+          if (inBatchDup) {
+            updateItem(item.localId, {
+              status: "duplicate",
+              fileHash,
+              errorMessage: `Duplicate of "${inBatchDup.originalFilename}" already in this batch.`,
+              retryable: false,
+            });
+            continue;
+          }
+
           let pageCount: number | null = null;
           if (validation.detectedMime === "application/pdf") {
             pageCount = await extractPdfPageCountClient(bytes);
@@ -146,7 +181,7 @@ export function useReceiptUpload() {
         }
       }
     },
-    [queue.length, updateItem]
+    [queue, updateItem]
   );
 
   const uploadSingleItem = useCallback(

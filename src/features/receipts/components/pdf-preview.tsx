@@ -36,7 +36,7 @@ export function PdfPreview({ signedUrl, onDownload }: PdfPreviewProps) {
       try {
         const pdfjs = await import("pdfjs-dist");
         if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-          pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+          pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
         }
 
         const task = pdfjs.getDocument({ url: signedUrl });

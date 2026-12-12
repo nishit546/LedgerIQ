@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import {
   Copy,
   Download,
+  ExternalLink,
   Eye,
   FileSearch,
   FileText,
@@ -269,7 +271,14 @@ export function ReceiptTable({
                             className="cursor-pointer gap-2 text-xs"
                           >
                             <Eye className="size-3.5" aria-hidden="true" />
-                            View receipt
+                            Quick preview
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            render={<Link href={`${APP_CONFIG.routes.receipts}/${item.id}`} />}
+                            className="cursor-pointer gap-2 text-xs"
+                          >
+                            <ExternalLink className="size-3.5" aria-hidden="true" />
+                            Open details page
                           </DropdownMenuItem>
                           {hasExtraction ? (
                             <DropdownMenuItem
