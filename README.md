@@ -175,13 +175,24 @@ See [docs/receipt-upload-architecture.md](docs/receipt-upload-architecture.md) f
 
 ---
 
+## AI Extraction & Document Processing (Phase 07)
+
+See [docs/ai-extraction-architecture.md](docs/ai-extraction-architecture.md) for the complete extraction pipeline, prompt design, validation rules, and Sanjevani evaluation.
+
+- **Gemini Multimodal & PDF Pipeline:** Powered by `@google/genai` (`gemini-2.5-flash` default via `GEMINI_MODEL`) with `responseMimeType: "application/json"` + native `responseSchema` and Zod validation (`structuredExtractionSchema`).
+- **PDF Strategy:** Server-side text extraction via `unpdf` (`maxPdfPages = 10`); falls back to Gemini multimodal PDF input for scanned/image-only PDFs.
+- **Deterministic Financial Validation:** `BigInt` micro-unit (`10^-4`) total consistency checks, refund support, ambiguous date/currency flagging, and authorized category resolution (`Uncategorized` fallback).
+- **Job Lifecycle & APIs:** Atomic `acquire_processing_job`, `complete_processing_job`, and `fail_processing_job` RPCs (`202612120002_extraction_pipeline.sql`) backing `POST /api/receipts/[id]/process`, `GET /api/receipts/[id]/processing`, and `POST /api/receipts/[id]/retry`.
+- **Receipts Workspace:** Individual & bounded-concurrency batch extraction (`maxConcurrentProcessing = 2`) plus split-view read-only extraction preview (`ExtractionResultDialog`).
+
+---
+
 ## Implementation Status
 
 ### Implemented
-- **Phase 01–05:** Next.js App Router, LedgerIQ design system & landing page, Supabase PostgreSQL migrations + RLS + Storage policies, Supabase Auth + SSR (`src/proxy.ts`), and Dashboard + Workspace shell.
-- **Phase 06:** Bulk receipt upload queue, magic-byte & SHA-256 duplicate detection, direct-to-Supabase Storage signed uploads, image/PDF previews, and receipt management (`/receipts`, `/api/receipts/*`, `202612120001_activity_log_rpc.sql`).
+- **Phase 01–06:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, and Bulk Receipt Upload + Previews.
+- **Phase 07:** Gemini multimodal & PDF extraction engine, financial validation, category resolution, persistent processing jobs, batch extraction UI, and read-only extraction result preview.
 
 ### Planned (Upcoming Phases)
-- **Phase 07:** Google Gemini multimodal extraction & OCR processing pipeline.
-- **Phase 08:** Semantic duplicate detection and side-by-side expense verification workspace.
+- **Phase 08:** Semantic duplicate detection and editable side-by-side expense verification workspace.
 - **Phase 09:** PDF and Excel expense report generation and downloads.
