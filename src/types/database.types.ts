@@ -238,6 +238,11 @@ export type Database = {
           validation_flags: Json;
           notes: string | null;
           verified_at: string | null;
+          revision: number;
+          normalized_merchant: string | null;
+          rejection_reason: string | null;
+          verification_metadata: Json | null;
+          source: string;
           created_at: string;
           updated_at: string;
         };
@@ -263,6 +268,11 @@ export type Database = {
           validation_flags?: Json;
           notes?: string | null;
           verified_at?: string | null;
+          revision?: number;
+          normalized_merchant?: string | null;
+          rejection_reason?: string | null;
+          verification_metadata?: Json | null;
+          source?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -288,6 +298,11 @@ export type Database = {
           validation_flags?: Json;
           notes?: string | null;
           verified_at?: string | null;
+          revision?: number;
+          normalized_merchant?: string | null;
+          rejection_reason?: string | null;
+          verification_metadata?: Json | null;
+          source?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -495,6 +510,81 @@ export type Database = {
           entity_id?: string | null;
           action?: string;
           metadata?: Json | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      expense_duplicate_candidates: {
+        Row: {
+          id: string;
+          user_id: string;
+          expense_id: string;
+          candidate_expense_id: string;
+          similarity_score: number;
+          detection_method: string;
+          matching_signals: Json;
+          status: string;
+          resolution_reason: string | null;
+          resolved_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          expense_id: string;
+          candidate_expense_id: string;
+          similarity_score: number;
+          detection_method: string;
+          matching_signals?: Json;
+          status?: string;
+          resolution_reason?: string | null;
+          resolved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          expense_id?: string;
+          candidate_expense_id?: string;
+          similarity_score?: number;
+          detection_method?: string;
+          matching_signals?: Json;
+          status?: string;
+          resolution_reason?: string | null;
+          resolved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      expense_revisions: {
+        Row: {
+          id: string;
+          user_id: string;
+          expense_id: string;
+          revision: number;
+          action: string;
+          changes: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          expense_id: string;
+          revision: number;
+          action: string;
+          changes?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          expense_id?: string;
+          revision?: number;
+          action?: string;
+          changes?: Json;
           created_at?: string;
         };
         Relationships: [];
