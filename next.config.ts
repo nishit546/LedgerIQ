@@ -14,7 +14,7 @@ const cspDirectives = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabaseOrigin} https://*.supabase.co`,
+  `img-src 'self' data: blob: ${supabaseOrigin} https://*.supabase.co https://lh3.googleusercontent.com`,
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigin} https://*.supabase.co wss://*.supabase.co`,
   "worker-src 'self' blob:",

@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   oauth_cancelled: "Google sign-in was cancelled.",
+  oauth_failed: "Google sign-in could not be completed. Please try again.",
   oauth_missing_code: "Missing authorization code from Google sign-in.",
   oauth_exchange_failed:
     "Google sign-in session could not be verified. Please try again.",
