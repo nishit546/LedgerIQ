@@ -52,6 +52,15 @@ During Phase 09, `backend/package.json`, `frontend/package.json`, `ingestion/req
 
 ---
 
-## 5. Licensing & Attribution
+## 5. Phase 10 Inspection (Analytics & Insights)
+
+During Phase 10, `frontend/src/components/upload/AnalyticsCharts.jsx` and `frontend/src/components/upload/InsightsPanel.jsx` in `nishit546/Sanjevani` were inspected:
+- `AnalyticsCharts.jsx` renders custom animated SVG bars/lines/areas hardcoded to ₹ formatting and medical overcharge metrics.
+- `InsightsPanel.jsx` demonstrates a structured insight-card pattern (`type`, `icon`, `title`, `description`), but its rules are specific to hospital bills and medicine overcharges (`totalOvercharge`, `hospitalName`, `medicineOvercharges`).
+- LedgerIQ adapts only the structured insight-card UI concept and implements its own Recharts visualizations, `Decimal.js` multi-currency aggregations, statistical MAD/IQR anomaly detection, and operational job analytics independently without any healthcare logic.
+
+---
+
+## 6. Licensing & Attribution
 
 Sanjevani is licensed under the MIT License (`Copyright (c) 2026 Rachit Kakkad`). LedgerIQ implements original TypeScript equivalents tailored to Next.js App Router, Supabase RLS/Storage, and `@google/genai`.

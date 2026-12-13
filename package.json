@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --noEmit false --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .next/test-dist src/features/receipts/__tests__/upload-utils.test.ts src/features/extraction/__tests__/extraction-validation.test.ts src/features/expenses/__tests__/verification-and-duplicates.test.ts src/features/reports/__tests__/report-generation.test.ts && node --test .next/test-dist/features/receipts/__tests__/upload-utils.test.js .next/test-dist/features/extraction/__tests__/extraction-validation.test.js .next/test-dist/features/expenses/__tests__/verification-and-duplicates.test.js .next/test-dist/features/reports/__tests__/report-generation.test.js"
+    "test": "tsc --noEmit false --module commonjs --moduleResolution node --target es2022 --esModuleInterop --skipLibCheck --outDir .next/test-dist src/features/receipts/__tests__/upload-utils.test.ts src/features/extraction/__tests__/extraction-validation.test.ts src/features/expenses/__tests__/verification-and-duplicates.test.ts src/features/reports/__tests__/report-generation.test.ts src/features/analytics/__tests__/analytics-engine.test.ts && node --test .next/test-dist/features/receipts/__tests__/upload-utils.test.js .next/test-dist/features/extraction/__tests__/extraction-validation.test.js .next/test-dist/features/expenses/__tests__/verification-and-duplicates.test.js .next/test-dist/features/reports/__tests__/report-generation.test.js .next/test-dist/features/analytics/__tests__/analytics-engine.test.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

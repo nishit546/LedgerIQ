@@ -1,28 +1,40 @@
 import type { Metadata } from "next";
-import { BarChart3 } from "lucide-react";
 import { APP_CONFIG } from "@/constants/app";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { getCurrentUserProfile } from "@/lib/auth/get-profile";
 import { tryCreateSupabaseServerClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/shared/page-header";
-import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { FinancialSummaryCard } from "@/components/shared/financial-summary-card";
-import { CategoryBreakdown } from "@/features/dashboard/components/category-breakdown";
-import { resolveDateRange } from "@/features/dashboard/utils/date-range";
-import {
-  getCategoryBreakdown,
-  getDashboardSummary,
-} from "@/features/dashboard/services/dashboard.service";
+import { analyticsQuerySchema } from "@/features/analytics/schemas/analytics.schema";
+import { getAnalyticsBundle } from "@/features/analytics/services/analytics.service";
+import { AnalyticsWorkspace } from "@/features/analytics/components/analytics-workspace";
 
 export const metadata: Metadata = {
-  title: "Analytics",
-  description: "Verified spend summaries and category analytics.",
+  title: "Financial Analytics",
+  description:
+    "Understand your spending patterns and make sense of your financial records.",
 };
 
-export default async function AnalyticsPage() {
-  await requireAuthenticatedUser(APP_CONFIG.routes.analytics);
-  const [profileData, supabase] = await Promise.all([
+export default async function AnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    tab?: string;
+    preset?: string;
+    startDate?: string;
+    endDate?: string;
+    currency?: string;
+    categoryId?: string;
+    merchant?: string;
+    paymentMethod?: string;
+    transactionType?: string;
+    comparison?: string;
+    interval?: string;
+  }>;
+}) {
+  const user = await requireAuthenticatedUser(APP_CONFIG.routes.analytics);
+  const [params, profileData, supabase] = await Promise.all([
+    searchParams,
     getCurrentUserProfile(),
     tryCreateSupabaseServerClient(),
   ]);
@@ -36,55 +48,59 @@ export default async function AnalyticsPage() {
     );
   }
 
-  const currency = profileData?.profile?.preferred_currency ?? "INR";
-  const timezone = profileData?.profile?.timezone ?? "Asia/Kolkata";
-  const allTimeRange = resolveDateRange("all_time", timezone);
+  const parsed = analyticsQuerySchema.safeParse({
+    tab: params.tab,
+    preset: params.preset,
+    startDate: params.startDate || null,
+    endDate: params.endDate || null,
+    currency: params.currency,
+    categoryId: params.categoryId || null,
+    merchant: params.merchant || null,
+    paymentMethod: params.paymentMethod || null,
+    transactionType: params.transactionType,
+    comparison: params.comparison,
+    interval: params.interval,
+  });
 
-  const [summary, breakdown] = await Promise.all([
-    getDashboardSummary(supabase, currency, allTimeRange),
-    getCategoryBreakdown(supabase, currency, allTimeRange),
-  ]);
+  const preferredCurrency = profileData?.profile?.preferred_currency ?? "INR";
+  const filterInput = parsed.success
+    ? {
+        tab: parsed.data.tab,
+        preset: parsed.data.preset,
+        startDate: parsed.data.startDate ?? null,
+        endDate: parsed.data.endDate ?? null,
+        currency: parsed.data.currency ?? preferredCurrency,
+        categoryId: parsed.data.categoryId ?? null,
+        merchant: parsed.data.merchant ?? null,
+        paymentMethod: parsed.data.paymentMethod ?? null,
+        transactionType: parsed.data.transactionType,
+        comparison: parsed.data.comparison,
+        interval: parsed.data.interval ?? ("day" as const),
+      }
+    : {
+        tab: "overview" as const,
+        preset: "this_month" as const,
+        startDate: null,
+        endDate: null,
+        currency: preferredCurrency,
+        categoryId: null,
+        merchant: null,
+        paymentMethod: null,
+        transactionType: "all" as const,
+        comparison: "previous_period" as const,
+        interval: "day" as const,
+      };
+
+  const bundle = await getAnalyticsBundle(supabase, user.id, filterInput);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Analytics"
-        description="All-time verified spend summary. Deeper multi-period analytics arrive in a future phase."
-        badge={currency}
+        title="Financial analytics"
+        description="Understand your spending patterns and make sense of your financial records."
+        badge={bundle.overview.currency}
       />
-
-      {summary.error ? (
-        <ErrorState description={summary.error} />
-      ) : summary.data && summary.data.verifiedCount === 0 ? (
-        <EmptyState
-          icon={BarChart3}
-          title="No verified expense data yet"
-          description="Verify receipts and expenses to unlock category and spend breakdowns."
-        />
-      ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <FinancialSummaryCard
-              label="All-time verified spend"
-              value={summary.data?.verifiedTotal ?? 0}
-              currency={currency}
-              hint={`${summary.data?.verifiedCount ?? 0} verified expenses`}
-            />
-            <FinancialSummaryCard
-              label="Receipts processed"
-              value={String(summary.data?.totalReceipts ?? 0)}
-              hint="Total uploaded documents"
-            />
-            <FinancialSummaryCard
-              label="Finalized reports"
-              value={String(summary.data?.finalizedReports ?? 0)}
-              hint="Audit-ready expense reports"
-            />
-          </div>
-
-          <CategoryBreakdown breakdown={breakdown} currency={currency} />
-        </>
-      )}
+      <AnalyticsWorkspace bundle={bundle} />
     </div>
   );
 }

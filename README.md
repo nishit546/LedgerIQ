@@ -210,8 +210,21 @@ See [docs/report-generation.md](docs/report-generation.md) for the complete calc
 
 ---
 
+## Advanced Analytics & Financial Intelligence (Phase 10)
+
+See [docs/analytics-architecture.md](docs/analytics-architecture.md) for the financial inclusion rules, statistical anomaly methodology, and privacy model.
+
+- **Analytics Workspace (`/analytics`):** Multi-tab interface (`Overview`, `Spending`, `Merchants`, `Taxes`, `Receipt Processing`) with URL-persisted filters (date presets, custom ranges, currency, category, payment method, transaction type, and period comparison).
+- **Deterministic Aggregation (`Decimal.js`):** Reconciles gross spending, refunds, net spending, average transaction, monthly average, category breakdown, normalized merchant summaries, payment method totals, and known vs. missing tax (including CGST/SGST/IGST when recorded).
+- **Recharts Visualizations:** Lazy-loaded `SpendingTrendChart` (Bar/Area toggle) and `CategoryBarChart` with signed-value handling.
+- **Operational Pipeline Metrics:** Separates uploaded receipt counts from `processing_jobs` attempt counts, success rates, median/average durations, retries, and provider breakdowns.
+- **Explainable Anomalies & Insights:** Median + MAD/IQR outlier detection (minimum 8 comparable historical records), recurring pattern recognition, persistent `analytics_insights` acknowledgements, deterministic insights, and optional user-triggered Gemini summary with deterministic fallback.
+- **Analytics Exports:** Filter-aware CSV, Excel, and PDF exports via `POST /api/analytics/export`.
+
+---
+
 ## Implementation Status
 
 ### Implemented
-- **Phase 01–08:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, Bulk Receipt Upload + Previews, Gemini AI Extraction Engine, and Expense Verification + Duplicate Detection.
-- **Phase 09:** Professional expense report builder, `Decimal.js` financial aggregation, immutable finalized snapshots, and PDF / Excel / CSV export & download system.
+- **Phase 01–09:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, Bulk Receipt Upload + Previews, Gemini AI Extraction Engine, Expense Verification + Duplicate Detection, and PDF/Excel/CSV Report Generation.
+- **Phase 10:** Advanced financial analytics, period-over-period comparisons, statistical anomaly detection, explainable insights, operational processing metrics, and analytics exports.
