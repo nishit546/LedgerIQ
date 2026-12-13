@@ -3,8 +3,8 @@
 - **Project Name:** LedgerIQ
 - **Tagline:** Intelligence behind every expense.
 - **GitHub Repository:** https://github.com/nishit546/LedgerIQ
-- **Live Deployment URL:** *Pending Vercel deployment (see `docs/deployment.md`)*
-- **Demo Video URL:** *To be added after recording (`docs/demo-video-storyboard.md`)*
+- **Live Deployment URL:** https://ledger-iq-kappa.vercel.app/ (see `docs/deployment/deployment.md`)
+- **Demo Video URL:** *To be added after recording (`docs/hackathon/demo-video-storyboard.md`)*
 - **Team / Contributors:** *Add team member names & roles prior to final portal submission*
 
 ---
@@ -26,6 +26,6 @@ Turn a pile of receipts into a finished expense report—eliminating manual data
 Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, shadcn/ui, Supabase (PostgreSQL, Auth, Private Storage), Google Gemini (`@google/genai`), Decimal.js, Zod, Recharts, jsPDF, ExcelJS, `unpdf`.
 
 ## Attribution & Pre-Existing Code Disclosure
-Architectural patterns for upload configuration, retry classification, Indian GSTIN regex awareness, and insight-card layout concepts were adapted from `https://github.com/nishit546/Sanjevani` (MIT License), with all healthcare logic removed and all LedgerIQ TypeScript/Next.js/Supabase/Gemini/Reporting/Analytics code written independently (documented in `docs/sanjevani-integration.md`).
+Architectural patterns for upload configuration, retry classification, Indian GSTIN regex awareness, and insight-card layout concepts were adapted from `https://github.com/nishit546/Sanjevani` (MIT License), with all healthcare logic removed and all LedgerIQ TypeScript/Next.js/Supabase/Gemini/Reporting/Analytics code written independently (documented in `docs/architecture/sanjevani-integration.md`).
 
 > **Manual Confirmation Checklist:** Verify official Edvinci AI Hackathon 2026 submission deadline, video length limit, and team member details before submitting on the hackathon portal.

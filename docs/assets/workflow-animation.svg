@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 190" fill="none" role="img" aria-label="LedgerIQ 7-stage receipt-to-report workflow">
+  <rect width="1120" height="190" rx="12" fill="#0F172A" stroke="#1E293B"/>
+
+  <!-- Caption -->
+  <text x="28" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#94A3B8" letter-spacing="0.04em">
+    END-TO-END PROCESSING PIPELINE (CONCEPTUAL WORKFLOW)
+  </text>
+
+  <!-- Connector Track -->
+  <line x1="95" y1="92" x2="1025" y2="92" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+  <line x1="95" y1="92" x2="1025" y2="92" stroke="#059669" stroke-width="3" stroke-dasharray="10 14" stroke-linecap="round" opacity="0.65">
+    <animate attributeName="stroke-dashoffset" from="48" to="0" dur="2.4s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Traveling Signal Dot -->
+  <circle cy="92" r="5" fill="#34D399">
+    <animate attributeName="cx" values="95;250;405;560;715;870;1025" dur="7s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.9;1;1;1;1;1;0.9" dur="7s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Stage 1: Upload -->
+  <g transform="translate(30, 56)">
+    <rect width="130" height="72" rx="10" fill="#111827" stroke="#334155"/>
+    <circle cx="65" cy="18" r="4" fill="#059669">
+      <animate attributeName="opacity" values="1;0.35;1" dur="7s" begin="0s" repeatCount="indefinite"/>
+    </circle>
+    <text x="65" y="40" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">1. Upload</text>
+    <text x="65" y="57" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#94A3B8">Signed URL + SHA-256</text>
+  </g>
+
+  <!-- Stage 2: Extract -->
+  <g transform="translate(185, 56)">
+    <rect width="130" height="72" rx="10" fill="#111827" stroke="#334155"/>
+    <circle cx="65" cy="18" r="4" fill="#059669">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="7s" begin="1s" repeatCount="indefinite"/>
+    </circle>
+    <text x="65" y="40" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">2. Extract</text>
+    <text x="65" y="57" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#94A3B8">Gemini + unpdf</text>
+  </g>
+
+  <!-- Stage 3: Categorize -->
+  <g transform="translate(340, 56)">
+    <rect width="130" height="72" rx="10" fill="#111827" stroke="#334155"/>
+    <circle cx="65" cy="18" r="4" fill="#059669">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="7s" begin="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="65" y="40" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">3. Categorize</text>
+    <text x="65" y="57" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#94A3B8">15 Default + Custom</text>
+  </g>
+
+  <!-- Stage 4: Validate -->
+  <g transform="translate(495, 56)">
+    <rect width="130" height="72" rx="10" fill="#111827" stroke="#334155"/>
+    <circle cx="65" cy="18" r="4" fill="#059669">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="7s" begin="3s" repeatCount="indefinite"/>
+    </circle>
+    <text x="65" y="40" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">4. Validate</text>
+    <text x="65" y="57" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#94A3B8">Decimal.js + Duplicates</text>
+  </g>
+
+  <!-- Stage 5: Verify -->
+  <g transform="translate(650, 56)">
+    <rect width="130" height="72" rx="10" fill="#111827" stroke="#059669"/>
+    <circle cx="65" cy="18" r="4" fill="#34D399">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="7s" begin="4s" repeatCount="indefinite"/>
+    </circle>
+    <text x="65" y="40" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">5. Verify</text>
+    <text x="65" y="57" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#A7F3D0">Human-in-the-Loop</text>
+  </g>
+
+  <!-- Stage 6: Report -->
+  <g transform="translate(805, 56)">
+    <rect width="130" height="72" rx="10" fill="#064E3B" stroke="#059669"/>
+    <circle cx="65" cy="18" r="4" fill="#34D399">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="7s" begin="5s" repeatCount="indefinite"/>
+    </circle>
+    <text x="65" y="40" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">6. Report</text>
+    <text x="65" y="57" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#A7F3D0">PDF · Excel · CSV</text>
+  </g>
+
+  <!-- Stage 7: Analyze -->
+  <g transform="translate(960, 56)">
+    <rect width="130" height="72" rx="10" fill="#111827" stroke="#334155"/>
+    <circle cx="65" cy="18" r="4" fill="#059669">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="7s" begin="6s" repeatCount="indefinite"/>
+    </circle>
+    <text x="65" y="40" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#F8FAFC">7. Analyze</text>
+    <text x="65" y="57" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#94A3B8">Trends &amp; Anomalies</text>
+  </g>
+
+  <!-- Footer note -->
+  <text x="28" y="166" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#64748B">
+    AI never auto-verifies expenses — every report is built exclusively from human-verified records with immutable LIQ-YYYY-NNNN snapshots.
+  </text>
+</svg>
