@@ -1,230 +1,181 @@
 # LedgerIQ
 
-**Intelligence behind every expense.**
+**Intelligence behind every expense.**  
+*Built for Edvinci AI Hackathon 2026*
 
-An AI-powered expense automation and financial management SaaS application built for the **Edvinci AI Hackathon 2026**.
+LedgerIQ transforms piles of unstructured receipt images and PDF invoices into structured, verified, and downloadable financial expense reports.
 
 ---
 
-## Problem Statement
+## Problem Statement & Solution
 
-Turn a pile of receipts into a finished expense report.
+Manually converting scattered receipts into an expense report leads to repetitive data entry, arithmetic mistakes, missing tax breakdowns, and accidental duplicate claims.
 
-## Project Objectives
+LedgerIQ automates the entire workflow while keeping humans in control of final financial approval:
 
-LedgerIQ enables users to upload multiple receipts in image or PDF format and automatically:
+`Upload → Extract → Categorize → Validate → Verify → Report → Analyze`
 
-1. Extract structured financial fields using multimodal AI.
-2. Categorize expenses into standardized accounting categories.
-3. Detect duplicate receipts and flag missing or inconsistent data.
-4. Provide a fast manual verification workflow.
-5. Generate audit-ready PDF and Excel expense reports.
+---
+
+## Key Features
+
+- **Bulk Receipt Ingestion (`/receipts`):** Drag-and-drop JPEG, PNG, WebP, and PDF uploads directly to private Supabase Storage via signed URLs, with magic-byte inspection and SHA-256 exact duplicate detection.
+- **Gemini Multimodal Extraction:** Server-only Google Gemini (`@google/genai`) + `unpdf` extraction into strict Zod schemas, with automatic category mapping across 15 default categories plus custom user categories.
+- **Deterministic Financial Validation:** `Decimal.js` and `BigInt` micro-unit (`10^-4`) cross-checks flag arithmetic mismatches, ambiguous dates/currencies, and missing fields without ever auto-verifying AI output.
+- **Human Verification Workspace (`/expenses/[id]`):** Split-screen original document preview (`ImagePreview` + lazy-loaded `PdfPreview`) alongside editable fields, line items, optimistic concurrency (`revision`), and revision history.
+- **Intelligent Duplicate Detection:** Combines exact SHA-256 file hashing with explainable transaction-level similarity (normalized merchant, currency-matched amount, date proximity, receipt number) and side-by-side resolution.
+- **Immutable Expense Reports (`/reports`):** 5-step guided Report Builder creating immutable `LIQ-YYYY-NNNN` snapshots and exporting reconciling **PDF** (`jsPDF` + `jspdf-autotable`), **Excel** (`ExcelJS`), and **CSV** files with formula-injection protection.
+- **Financial Analytics (`/analytics`):** Multi-period spending trends (`Recharts`), category & merchant breakdowns, tax completeness (including CGST/SGST/IGST when recorded), operational job metrics, statistical MAD/IQR anomaly review, and explainable insights.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    U[User Browser] --> N[Next.js 16 App Router]
+    N --> A[Supabase Auth & SSR Proxy]
+    N --> S[Private Supabase Storage: receipts & reports]
+    N --> E[Document Processing Pipeline]
+    E -->|Digital PDF| P[unpdf Text Extractor]
+    E -->|Image / Scanned PDF| G[Google Gemini Structured Extraction]
+    E -.->|Optional Fallback| O[External Sanjevani OCR Service]
+    G --> V[Decimal.js Deterministic Validation]
+    P --> V
+    V --> H[Human Verification & Duplicate Resolution]
+    H --> DB[(Supabase PostgreSQL + RLS)]
+    DB --> R[Immutable Report Snapshots & Analytics]
+    R --> X[PDF, Excel & CSV Exports]
+```
+
+## Technical Workflow
+
+```mermaid
+flowchart LR
+    U[Receipt Uploaded] --> FV[Magic-Byte & Size Validation]
+    FV -->|Invalid| ERR1[Rejected with Validation Error]
+    FV -->|Valid| SHA[SHA-256 Exact Duplicate Check]
+    SHA -->|Exact Match| DUP1[Flagged as Duplicate]
+    SHA -->|Unique| JOB[Acquire Processing Job]
+    JOB --> EXT[Gemini / PDF Extraction]
+    EXT -->|Provider Error| FAIL[Retryable Failed Job]
+    EXT -->|JSON Validated| VAL[Financial Consistency Check]
+    VAL --> SIM[Transaction Similarity Check]
+    SIM --> REV[Human Review Workspace]
+    REV -->|Reject| REJ[Excluded from Totals & Reports]
+    REV -->|Verify| VER[Verified Expense]
+    VER --> RPT[Report Builder Selection]
+    RPT --> FIN[Immutable Report Finalization]
+    FIN --> EXP[PDF, Excel & CSV Exports]
+    VER --> ANA[Financial Analytics & Insights]
+```
 
 ---
 
 ## Technology Stack
 
-- **Frontend:** Next.js 16 (App Router), React 19, TypeScript (`strict: true`), Tailwind CSS v4, `shadcn/ui`, Lucide React, Motion
-- **Backend & Validation:** Next.js Route Handlers, Server Actions, Zod
-- **Database, Auth & Storage:** Supabase PostgreSQL, Supabase Auth (`@supabase/ssr`), Supabase Storage
-- **AI Extraction *(planned)*:** Google Gemini API
-- **Analytics & Exports *(planned)*:** Recharts, React Hook Form, jsPDF / jsPDF-AutoTable, ExcelJS, date-fns
-- **Deployment:** Vercel
+- **Framework:** Next.js 16 (App Router, React 19, TypeScript strict mode)
+- **Styling & UI:** Tailwind CSS, shadcn/ui, Lucide React, Motion
+- **Backend & Database:** Next.js Route Handlers, Server Actions, Zod, Supabase PostgreSQL (12 migrations + RLS), Supabase Auth, Private Supabase Storage
+- **AI & Document Processing:** Google Gemini (`@google/genai`), `unpdf`, `pdfjs-dist`
+- **Financials, Charts & Exports:** `decimal.js`, `date-fns`, Recharts, `jsPDF`, `jsPDF-AutoTable`, `ExcelJS`
+- **Deployment Target:** Vercel (see [docs/deployment.md](docs/deployment.md))
 
 ---
 
-## Local Development
+## Security & Privacy
 
-### Prerequisites
-- **Node.js** 20+
-- **npm** 10+
-- **Supabase CLI** (optional for local DB / type generation)
-
-### Setup
-
-1. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-2. Create a local environment file from `.env.example`:
-
-   ```bash
-   cp .env.example .env.local
-   ```
-
-3. Start the development server:
-
-   ```bash
-   npm run dev
-   ```
-
-4. Open [http://localhost:3000](http://localhost:3000) or check [http://localhost:3000/api/health](http://localhost:3000/api/health).
-
-### Available Scripts
-
-- `npm run dev` — Start the Next.js development server
-- `npm run typecheck` — Run TypeScript type checking (`tsc --noEmit`)
-- `npm run lint` — Run ESLint
-- `npm run build` — Build for production
-- `npm run start` — Start the production server
+- **Row Level Security (RLS):** Enabled on all private tables (`profiles`, `receipts`, `processing_jobs`, `expenses`, `expense_items`, `expense_duplicate_candidates`, `expense_revisions`, `reports`, `report_items`, `activity_logs`, `analytics_insights`).
+- **Least-Privilege Database Grants:** `anon` has zero table/RPC privileges; `activity_logs` is `SELECT`-only (append-only via `log_user_activity`); `expense_revisions` is `SELECT + INSERT` only; explicit `EXECUTE` granted only to 9 application RPCs.
+- **Immutable Report Snapshots:** PostgreSQL triggers (`trg_prevent_finalized_report_snapshot_mutation`, `trg_prevent_finalized_report_delete`) block tampering with finalized reports.
+- **Browser & API Hardening:** CSP, `X-Frame-Options: DENY`, `nosniff`, HSTS, Referrer-Policy, Permissions-Policy (`next.config.ts`), PostgreSQL-backed sliding-window rate limiting (`src/lib/security/rate-limit.ts`), untrusted-document prompt isolation, and CSV/Excel formula-injection neutralization.
 
 ---
 
-## Environment Variables
+## Measured Local Performance Benchmarks
 
-See [.env.example](.env.example):
+Measured locally on synthetic datasets (`npm test`, Node.js v24, Windows 11):
+- **Analytics aggregation (1,000 expenses):** `7 ms`
+- **Report export (100 expenses):** PDF `40,628 B` (`87 ms`, 12 pages) | Excel `19,428 B` (`21 ms`) | CSV `21,588 B` (`< 1 ms`)
 
-| Variable | Scope | Description |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Supabase publishable/anon key |
-| `GEMINI_API_KEY` | Server-only | Google Gemini API key |
-| `GEMINI_MODEL` | Server-only | Target Gemini model identifier |
-| `NEXT_PUBLIC_APP_URL` | Public | Base application URL (`http://localhost:3000`) |
-
-> Private credentials (`.env.local`, `.env`) are excluded from Git via `.gitignore` and are never imported into Client Components. The public landing page renders cleanly even when Supabase or Gemini credentials are not yet configured.
+*Note: Local measurements do not represent deployed production latencies.*
 
 ---
 
-## Supabase Setup, Migrations & Types
+## Local Installation & Setup
 
-### 1. Apply Database Migrations
-Version-controlled SQL migrations live in `supabase/migrations/`:
-
-1. `202612110001_initial_schema.sql` — Enums, 9 core tables, composite ownership keys, `handle_new_user()` profile trigger
-2. `202612110002_indexes_and_constraints.sql` — Query indexes, financial check constraints, and finalized-report protection triggers
-3. `202612110003_row_level_security.sql` — Row Level Security policies across all 9 tables
-4. `202612110004_storage_policies.sql` — Private `receipts` (10 MB) and `reports` (20 MB) storage buckets and path-scoped policies
-5. `202612110005_default_categories.sql` — 15 default system expense categories
-
-Push migrations to your linked Supabase project:
-
+### 1. Install Dependencies
 ```bash
+npm install
+```
+
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env.local` and populate your credentials:
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.8-flash
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+OCR_SERVICE_URL=
+OCR_SERVICE_API_KEY=
+```
+
+### 3. Apply Supabase Migrations
+```bash
+npx supabase login
 npx supabase link --project-ref <your-project-ref>
-npx supabase db push
+npx supabase db push --remote
 ```
 
-### 2. Generate Live TypeScript Types
-`src/types/database.types.ts` currently contains **provisional** types matching the migration SQL. Once migrations are applied to your Supabase project, regenerate the live schema types:
-
+### 4. Run Development Server & Verification
 ```bash
-npx supabase gen types typescript --project-id <your-project-ref> --schema public > src/types/database.types.ts
+npm run dev
+npm test
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-### 3. Development Seed Data
-`supabase/seed.sql` provides **development-only** sample receipts, verified expenses, and a draft report (it skips automatically if no `auth.users` record exists). Do not run `seed.sql` in production.
+---
+
+## Project Structure
+
+```text
+LedgerIQ/
+├── demo/receipts/          # 9 synthetic demonstration receipt PDFs + README
+├── docs/                   # Architecture, security, deployment & hackathon docs
+├── public/                 # Branding assets & PDF.js worker
+├── src/
+│   ├── app/                # App Router pages ((marketing), (auth), (workspace), api/)
+│   ├── components/         # Shared UI & layout components
+│   ├── constants/          # App, upload & extraction configuration
+│   ├── features/           # auth, dashboard, receipts, extraction, expenses, reports, analytics
+│   ├── lib/                # Supabase SSR clients, AI client/prompts, security, validations
+│   └── types/              # Generated Supabase database types
+└── supabase/migrations/    # 12 version-controlled PostgreSQL migrations
+```
 
 ---
 
-## Database & Security Architecture
+## Known Limitations & Future Scope
 
-See [docs/database-architecture.md](docs/database-architecture.md) for the full Entity Relationship diagram, `ON DELETE` retention rules, and financial constraints.
-
-### Key Financial & Security Decisions
-- **Exact Numeric Precision:** Monetary values use `NUMERIC(18,4)` rather than floating-point types; missing values stay `NULL` rather than defaulting to `0`.
-- **Composite Ownership FKs:** Child tables (`processing_jobs`, `expenses`, `expense_items`, `report_items`) enforce same-owner and matching-currency constraints at the database level.
-- **Row Level Security:** Every table enables RLS using `auth.uid()`. Anonymous users have no access to financial records; system categories are read-only; `activity_logs` and `processing_jobs` mutations are restricted to trusted server operations.
-- **Private Storage:** Receipts and generated reports live in private buckets scoped to `<user-id>/<entity-id>/<filename>` and are accessed via authenticated sessions or short-lived signed URLs.
+- **Known Limitations:** Reports are single-currency per report (no automatic FX conversion); standard Helvetica PDF fonts render ISO currency codes (`INR`, `USD`) instead of non-ASCII glyphs (`₹`); duplicate detection and anomaly thresholds are heuristic and require human confirmation; `npm audit` reports 2 high transitive vulnerabilities in `exceljs` (`archiver` → `unzipper`), mitigated by in-memory workbook generation without disk extraction.
+- **Future Scope:** Organization/team approval workflows, multi-currency FX conversion, direct accounting integrations (QuickBooks, Xero, Tally), and mobile capture.
 
 ---
 
-## Authentication & Session Architecture
+## Documentation Index
 
-See [docs/authentication.md](docs/authentication.md) for full details and manual Supabase Dashboard setup steps.
+- [Database Architecture](docs/database-architecture.md)
+- [Production Deployment Guide](docs/deployment.md)
+- [Production Readiness & Security Audit](docs/production-readiness.md)
+- [Expense Verification & Duplicate Detection](docs/expense-verification.md)
+- [Report Generation & Exports](docs/report-generation.md)
+- [Analytics Architecture](docs/analytics-architecture.md)
+- [Sanjevani Integration & Attribution](docs/sanjevani-integration.md)
+- [Hackathon Demo Script](docs/demo-script.md) | [Pitch Deck](docs/pitch-deck-content.md) | [Judges Q&A](docs/judges-qa.md) | [Submission](docs/hackathon-submission.md)
 
-- **Supabase Auth + SSR:** Email/password, Google OAuth (PKCE via `/auth/callback`), email verification (`/auth/confirm`, `/verify-email`), and password recovery (`/forgot-password`, `/reset-password`).
-- **Next.js 16 Proxy (`src/proxy.ts`):** Refreshes expiring auth cookies, redirects unauthenticated workspace requests to `/login?next=...`, and redirects authenticated users away from `/login` and `/register`.
-- **Server Guards (`src/lib/auth/`):** `getAuthenticatedUser()`, `requireAuthenticatedUser()`, and `getCurrentUserProfile()` verify sessions via `supabase.auth.getUser()` and deduplicate per-request via React `cache()`.
-- **Protected Workspace:** `/dashboard`, `/settings`, `/receipts`, `/expenses`, `/reports`, and `/analytics` are protected by both `src/proxy.ts` and `src/app/(workspace)/layout.tsx`.
+## Attribution
 
-### Testing Authentication Locally
-1. Populate `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_APP_URL` in `.env.local`.
-2. Apply migrations (`npx supabase db push`) and configure Redirect URLs + Google OAuth in the Supabase Dashboard.
-3. Run `npm run dev` and test registration (`/register`), email confirmation, login (`/login`), password recovery (`/forgot-password`), protected route redirects, profile updates (`/settings`), and sign out.
-
----
-
-## Workspace & Dashboard Architecture
-
-See [docs/dashboard-architecture.md](docs/dashboard-architecture.md) for full details.
-
-- **Persistent Workspace Shell:** Collapsible desktop sidebar, mobile navigation drawer, breadcrumbs, and user menu across `/dashboard`, `/receipts`, `/expenses`, `/reports`, `/analytics`, and `/settings`.
-- **Dashboard Overview (`/dashboard`):**
-  - URL-persisted date range (`7d`, `30d`, `this_month`, `last_month`, `this_year`, `all_time`, `custom`) and currency filters.
-  - 4 financial summary cards backed by PostgreSQL `NUMERIC(18,4)` RPCs (`get_dashboard_summary`).
-  - Recharts verified expense trend (`get_expense_trend`) and category breakdown (`get_category_breakdown`).
-  - 8-state receipt processing summary, recent receipts, recent expenses, recent reports, and `activity_logs` timeline.
-  - Onboarding workflow card derived from actual user records for new accounts.
-- **Workspace Page Foundations:** Server-filtered and paginated `/receipts`, `/expenses`, `/reports`, and `/analytics` pages alongside `/settings`.
-
----
-
-## Receipt Upload & Document Management (Phase 06)
-
-See [docs/receipt-upload-architecture.md](docs/receipt-upload-architecture.md) for the complete upload lifecycle, validation strategy, and Sanjevani reference notes.
-
-- **Supported Formats:** JPEG, JPG, PNG, WebP, PDF (max 10 MB/file, 20 files/batch, 3 concurrent uploads via `src/constants/upload-config.ts`).
-- **Secure Upload Pipeline:**
-  - `POST /api/receipts/upload/init` — Authenticates user, checks exact SHA-256 duplicates, and issues a signed Supabase Storage upload URL (`<user-id>/<receipt-id>/<uuid>-<sanitized-filename>`).
-  - Direct XHR upload with real byte-level progress and `AbortSignal` cancellation.
-  - `POST /api/receipts/upload/complete` — Server-side magic-byte inspection, authoritative SHA-256 hashing, idempotent `receipts` insert, and `log_user_activity` audit event.
-  - `POST /api/receipts/upload/abort` — Orphaned storage object cleanup.
-- **Receipt Management (`/receipts`):** Search, status/MIME/date filters, sorting, pagination, bulk selection/deletion (respecting verified expense & report dependencies), and on-demand signed URL previews (`ImagePreview` + lazy-loaded `PdfPreview` via `pdfjs-dist`).
-
----
-
-## AI Extraction & Document Processing (Phase 07)
-
-See [docs/ai-extraction-architecture.md](docs/ai-extraction-architecture.md) for the complete extraction pipeline, prompt design, validation rules, and Sanjevani evaluation.
-
-- **Gemini Multimodal & PDF Pipeline:** Powered by `@google/genai` (`gemini-2.5-flash` default via `GEMINI_MODEL`) with `responseMimeType: "application/json"` + native `responseSchema` and Zod validation (`structuredExtractionSchema`).
-- **PDF Strategy:** Server-side text extraction via `unpdf` (`maxPdfPages = 10`); falls back to Gemini multimodal PDF input for scanned/image-only PDFs.
-- **Deterministic Financial Validation:** `BigInt` micro-unit (`10^-4`) total consistency checks, refund support, ambiguous date/currency flagging, and authorized category resolution (`Uncategorized` fallback).
-- **Job Lifecycle & APIs:** Atomic `acquire_processing_job`, `complete_processing_job`, and `fail_processing_job` RPCs (`202612120002_extraction_pipeline.sql`) backing `POST /api/receipts/[id]/process`, `GET /api/receipts/[id]/processing`, and `POST /api/receipts/[id]/retry`.
-- **Receipts Workspace:** Individual & bounded-concurrency batch extraction (`maxConcurrentProcessing = 2`) plus split-view read-only extraction preview (`ExtractionResultDialog`).
-
----
-
-## Expense Verification & Duplicate Detection (Phase 08)
-
-See [docs/expense-verification.md](docs/expense-verification.md) for the complete verification rules, optimistic concurrency model, and duplicate scoring design.
-
-- **Expenses Workspace (`/expenses`):** Currency-isolated verified summary metrics, status tabs with live counts (`All`, `Needs review`, `Verified`, `Drafts`, `Rejected`), duplicate warnings filter, search/category/currency filtering, pagination, and bulk verify / bulk category update.
-- **Side-by-Side Review (`/expenses/[id]`):** Split-screen `ExpenseReviewWorkspace` pairing `ImagePreview` or lazy-loaded `PdfPreview` with editable financial fields, itemized line-item editor, original AI extraction reference & restore, real-time `decimal.js` validation, and `expense_revisions` audit timeline.
-- **Manual Entry (`/expenses/new`):** Direct expense creation with optional immediate verification.
-- **Intelligent Duplicate Detection:** Deterministic, explainable multi-signal scoring (`merchant-normalization`, `string-similarity`, `duplicate-scoring`) persisted in `expense_duplicate_candidates` with side-by-side `DuplicateComparisonDialog` (`Keep both`, `Mark current as duplicate`, `Mark candidate as duplicate`).
-- **Optimistic Concurrency & Integrity:** `revision` checks on all mutations, verified-edit revocation back to `needs_review`, rejection with reason + restoration, and user-scoped custom category management (`/api/categories`).
-
----
-
-## Expense Report Generation & Exports (Phase 09)
-
-See [docs/report-generation.md](docs/report-generation.md) for the complete calculation engine, immutable snapshot policy, and export specifications.
-
-- **Reports Workspace (`/reports`):** Summary cards (`Total`, `Draft`, `Finalized`, `Archived`), search, status/currency filters, sorting, pagination, and export availability indicators.
-- **5-Step Report Builder (`/reports/new`, `/reports/[id]/edit`):** Guided workflow for report details, atomic `LIQ-YYYY-NNNN` reference generation, automatic/manual/preselected verified expense selection (`Create expense report` shortcut from `/expenses`), section & grouping configuration, live `ReportPreview`, and draft saving or finalization.
-- **Immutable Snapshots & Lifecycle (`/reports/[id]`):** Finalizing freezes `report_items.expense_snapshot` and `reports.report_snapshot` (enforced by PostgreSQL triggers), with safe archiving, restoring, and duplicating as a new draft.
-- **Multi-Format Exports:** Canonical `Decimal.js`-aggregated data rendered to **PDF** (`jsPDF` + `jspdf-autotable`), **Excel** (`ExcelJS` multi-sheet workbook with numeric cells & formula-injection protection), and **CSV** (RFC 4180 UTF-8 with formula sanitization), stored in the private `reports` Supabase bucket and streamed via authorized download routes.
-
----
-
-## Advanced Analytics & Financial Intelligence (Phase 10)
-
-See [docs/analytics-architecture.md](docs/analytics-architecture.md) for the financial inclusion rules, statistical anomaly methodology, and privacy model.
-
-- **Analytics Workspace (`/analytics`):** Multi-tab interface (`Overview`, `Spending`, `Merchants`, `Taxes`, `Receipt Processing`) with URL-persisted filters (date presets, custom ranges, currency, category, payment method, transaction type, and period comparison).
-- **Deterministic Aggregation (`Decimal.js`):** Reconciles gross spending, refunds, net spending, average transaction, monthly average, category breakdown, normalized merchant summaries, payment method totals, and known vs. missing tax (including CGST/SGST/IGST when recorded).
-- **Recharts Visualizations:** Lazy-loaded `SpendingTrendChart` (Bar/Area toggle) and `CategoryBarChart` with signed-value handling.
-- **Operational Pipeline Metrics:** Separates uploaded receipt counts from `processing_jobs` attempt counts, success rates, median/average durations, retries, and provider breakdowns.
-- **Explainable Anomalies & Insights:** Median + MAD/IQR outlier detection (minimum 8 comparable historical records), recurring pattern recognition, persistent `analytics_insights` acknowledgements, deterministic insights, and optional user-triggered Gemini summary with deterministic fallback.
-- **Analytics Exports:** Filter-aware CSV, Excel, and PDF exports via `POST /api/analytics/export`.
-
----
-
-## Implementation Status
-
-### Implemented & Hardened
-- **Phase 01–10:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, Bulk Receipt Upload + Previews, Gemini AI Extraction Engine, Expense Verification + Duplicate Detection, PDF/Excel/CSV Report Generation, and Advanced Financial Analytics.
-- **Phase 11 (Production Hardening):** Least-privilege PostgreSQL grants (`202612130002`), HTTP security headers + CSP (`next.config.ts`), PostgreSQL-backed API rate limiting, direct-DB & storage security verification, and [docs/production-readiness.md](docs/production-readiness.md).
+Upload configuration, retry classification, Indian GSTIN regex awareness, and insight-card layout patterns were adapted from [Sanjevani](https://github.com/nishit546/Sanjevani) (MIT License), with all healthcare logic removed and all LedgerIQ TypeScript, Supabase, Gemini, reporting, and analytics implementations built independently.

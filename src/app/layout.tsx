@@ -20,12 +20,15 @@ const appUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
+  alternates: {
+    canonical: "/",
+  },
   title: {
-    default: `${APP_CONFIG.name} — AI-Powered Expense Automation`,
+    default: `${APP_CONFIG.name} — Intelligence Behind Every Expense`,
     template: `%s | ${APP_CONFIG.name}`,
   },
   description:
-    "Transform scattered receipts into structured, verified expense reports with LedgerIQ.",
+    "Transform receipts into structured, verified and professional expense reports with AI-powered document extraction, intelligent duplicate detection and financial analytics.",
   applicationName: APP_CONFIG.name,
   keywords: [
     "LedgerIQ",
@@ -37,16 +40,17 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "website",
-    title: `${APP_CONFIG.name} — AI-Powered Expense Automation`,
+    url: "/",
+    title: `${APP_CONFIG.name} — Intelligence Behind Every Expense`,
     description:
-      "Transform scattered receipts into structured, verified expense reports with LedgerIQ.",
+      "Transform receipts into structured, verified and professional expense reports with AI-powered document extraction, intelligent duplicate detection and financial analytics.",
     siteName: APP_CONFIG.name,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${APP_CONFIG.name} — AI-Powered Expense Automation`,
+    title: `${APP_CONFIG.name} — Intelligence Behind Every Expense`,
     description:
-      "Transform scattered receipts into structured, verified expense reports with LedgerIQ.",
+      "Transform receipts into structured, verified and professional expense reports with AI-powered document extraction, intelligent duplicate detection and financial analytics.",
   },
 };
 
