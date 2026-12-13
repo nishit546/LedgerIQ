@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { tryCreateSupabaseServerClient } from "@/lib/supabase/server";
+import { checkUserTableRateLimit } from "@/lib/security/rate-limit";
 import { uploadInitSchema } from "@/features/receipts/schemas/receipt-upload.schema";
 import {
   hasAllowedExtension,
@@ -26,6 +27,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "Authentication required." },
       { status: 401 }
+    );
+  }
+
+  const rate = await checkUserTableRateLimit(
+    supabase,
+    "receipts",
+    "uploaded_at",
+    user.id,
+    30,
+    60
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Upload rate limit reached. Please wait a moment before uploading more receipts." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSeconds) },
+      }
     );
   }
 

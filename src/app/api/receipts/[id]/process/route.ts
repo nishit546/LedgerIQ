@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { tryCreateSupabaseServerClient } from "@/lib/supabase/server";
 import { AiExtractionError } from "@/lib/ai/errors";
+import { checkUserTableRateLimit } from "@/lib/security/rate-limit";
 import { processReceiptExtraction } from "@/features/extraction/services/extraction.service";
 
 const uuidSchema = z.string().uuid();
@@ -32,6 +33,24 @@ export async function POST(
     return NextResponse.json(
       { error: "Authentication required." },
       { status: 401 }
+    );
+  }
+
+  const rate = await checkUserTableRateLimit(
+    supabase,
+    "processing_jobs",
+    "created_at",
+    user.id,
+    15,
+    60
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many extraction requests. Please wait a moment and try again." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSeconds) },
+      }
     );
   }
 

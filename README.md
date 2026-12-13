@@ -225,6 +225,6 @@ See [docs/analytics-architecture.md](docs/analytics-architecture.md) for the fin
 
 ## Implementation Status
 
-### Implemented
-- **Phase 01–09:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, Bulk Receipt Upload + Previews, Gemini AI Extraction Engine, Expense Verification + Duplicate Detection, and PDF/Excel/CSV Report Generation.
-- **Phase 10:** Advanced financial analytics, period-over-period comparisons, statistical anomaly detection, explainable insights, operational processing metrics, and analytics exports.
+### Implemented & Hardened
+- **Phase 01–10:** Next.js App Router, LedgerIQ design system & landing page, Supabase schema + RLS + Storage, Supabase Auth + SSR, Dashboard & Workspace shell, Bulk Receipt Upload + Previews, Gemini AI Extraction Engine, Expense Verification + Duplicate Detection, PDF/Excel/CSV Report Generation, and Advanced Financial Analytics.
+- **Phase 11 (Production Hardening):** Least-privilege PostgreSQL grants (`202612130002`), HTTP security headers + CSP (`next.config.ts`), PostgreSQL-backed API rate limiting, direct-DB & storage security verification, and [docs/production-readiness.md](docs/production-readiness.md).
