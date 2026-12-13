@@ -115,7 +115,12 @@ export function WorkspaceFilterBar({
             aria-label="Filter by status"
             className="h-9 w-full bg-background text-xs sm:w-40"
           >
-            <SelectValue placeholder="All statuses" />
+            <SelectValue placeholder="All statuses">
+              {initialStatus === "all"
+                ? "All statuses"
+                : statusOptions.find((o) => o.value === initialStatus)?.label ??
+                  initialStatus}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all" className="text-xs">
@@ -141,7 +146,12 @@ export function WorkspaceFilterBar({
             aria-label="Filter by category"
             className="h-9 w-full bg-background text-xs sm:w-44"
           >
-            <SelectValue placeholder="All categories" />
+            <SelectValue placeholder="All categories">
+              {initialCategory === "all"
+                ? "All categories"
+                : categoryOptions.find((o) => o.value === initialCategory)
+                    ?.label ?? "Category"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all" className="text-xs">
@@ -167,7 +177,9 @@ export function WorkspaceFilterBar({
             aria-label="Filter by currency"
             className="h-9 w-full bg-background font-mono text-xs sm:w-28"
           >
-            <SelectValue placeholder="Currency" />
+            <SelectValue placeholder="Currency">
+              {initialCurrency === "all" ? "All" : initialCurrency}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all" className="text-xs">

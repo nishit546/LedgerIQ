@@ -127,7 +127,9 @@ export function ReceiptFilters({
           }}
         >
           <SelectTrigger aria-label="Filter by status" className="h-9 bg-background text-xs sm:w-36">
-            <SelectValue placeholder="All statuses" />
+            <SelectValue placeholder="All statuses">
+              {STATUS_OPTIONS.find((opt) => opt.value === initialStatus)?.label ?? "All statuses"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all" className="text-xs">All statuses</SelectItem>
@@ -146,7 +148,9 @@ export function ReceiptFilters({
           }}
         >
           <SelectTrigger aria-label="Filter by file type" className="h-9 bg-background text-xs sm:w-28">
-            <SelectValue placeholder="All types" />
+            <SelectValue placeholder="All types">
+              {MIME_OPTIONS.find((opt) => opt.value === initialMime)?.label ?? "All types"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all" className="text-xs">All types</SelectItem>
@@ -165,7 +169,9 @@ export function ReceiptFilters({
           }}
         >
           <SelectTrigger aria-label="Filter by upload date" className="h-9 bg-background text-xs sm:w-32">
-            <SelectValue placeholder="All dates" />
+            <SelectValue placeholder="All dates">
+              {DATE_OPTIONS.find((opt) => opt.value === initialDateRange)?.label ?? "All dates"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {DATE_OPTIONS.map((o) => (
@@ -183,7 +189,9 @@ export function ReceiptFilters({
           }}
         >
           <SelectTrigger aria-label="Sort receipts" className="h-9 bg-background text-xs sm:w-36">
-            <SelectValue placeholder="Sort by" />
+            <SelectValue placeholder="Sort by">
+              {SORT_OPTIONS.find((opt) => opt.value === initialSort)?.label ?? "Sort by"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {SORT_OPTIONS.map((o) => (

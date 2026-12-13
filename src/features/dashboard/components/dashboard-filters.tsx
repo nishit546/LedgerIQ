@@ -90,7 +90,9 @@ export function DashboardFilters({
             aria-label="Select date range"
             className="h-9 w-[160px] bg-background text-xs font-medium"
           >
-            <SelectValue placeholder="Date range" />
+            <SelectValue placeholder="Date range">
+              {DATE_PRESETS.find((p) => p.value === range)?.label ?? "This month"}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {DATE_PRESETS.map((preset) => (

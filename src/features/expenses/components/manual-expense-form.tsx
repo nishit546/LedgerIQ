@@ -137,7 +137,9 @@ export function ManualExpenseForm({
               id="manual-category"
               className="mt-1.5 h-10 w-full bg-background text-xs"
             >
-              <SelectValue placeholder="Select category" />
+              <SelectValue placeholder="Select category">
+                {categories.find((cat) => cat.id === categoryId)?.name ?? "Select category"}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {categories.map((cat) => (
@@ -176,7 +178,9 @@ export function ManualExpenseForm({
               id="manual-currency"
               className="mt-1.5 h-10 w-full bg-background font-mono text-xs"
             >
-              <SelectValue placeholder="Currency" />
+              <SelectValue placeholder="Currency">
+                {SUPPORTED_CURRENCIES.find((c) => c.code === currency)?.label ?? currency}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {SUPPORTED_CURRENCIES.map((c) => (

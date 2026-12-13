@@ -227,7 +227,9 @@ export function ExpenseTable({
               }}
             >
               <SelectTrigger className="h-8 w-44 bg-background text-xs">
-                <SelectValue placeholder="Assign category..." />
+                <SelectValue placeholder="Assign category...">
+                  {categories.find((cat) => cat.id === bulkCategory)?.name ?? "Assign category..."}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {categories.map((cat) => (
