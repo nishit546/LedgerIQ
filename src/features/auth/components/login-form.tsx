@@ -147,6 +147,18 @@ export function LoginForm({
           Create account
         </Link>
       </p>
+
+      <p className="text-center text-[11px] text-muted-foreground">
+        By signing in, you agree to our{" "}
+        <Link href="/terms" className="underline hover:text-foreground">
+          Terms of Service
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="underline hover:text-foreground">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </div>
   );
 }

@@ -65,6 +65,30 @@ export function Footer() {
                 </li>
               </ul>
             </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
+                Legal
+              </h3>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>
+                  <Link
+                    href="/privacy"
+                    className="text-slate-400 transition-colors hover:text-white"
+                  >
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/terms"
+                    className="text-slate-400 transition-colors hover:text-white"
+                  >
+                    Terms of Service
+                  </Link>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
