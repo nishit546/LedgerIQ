@@ -27,21 +27,25 @@ export function ReceiptDeleteDialog({
   onDeleted,
 }: ReceiptDeleteDialogProps) {
   const [deleting, setDeleting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const count = receiptIds.length;
 
   async function handleConfirmDelete() {
     if (count === 0 || deleting) return;
     setDeleting(true);
+    setErrorMessage(null);
 
     try {
       if (count === 1) {
         const res = await fetch(`/api/receipts/${receiptIds[0]}`, {
           method: "DELETE",
         });
-        const json = (await res.json()) as { error?: string };
+        const json = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
-          toast.error(json.error ?? "Unable to delete receipt.");
+          const msg = json.error ?? "Receipt deletion failed. Please try again.";
+          setErrorMessage(msg);
+          toast.error(msg);
           setDeleting(false);
           return;
         }
@@ -52,13 +56,15 @@ export function ReceiptDeleteDialog({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ receiptIds }),
         });
-        const json = (await res.json()) as {
+        const json = (await res.json().catch(() => ({}))) as {
           deletedCount?: number;
           blocked?: Array<{ id: string; reason: string }>;
           error?: string;
         };
         if (!res.ok) {
-          toast.error(json.error ?? "Unable to delete selected receipts.");
+          const msg = json.error ?? "Unable to delete selected receipts.";
+          setErrorMessage(msg);
+          toast.error(msg);
           setDeleting(false);
           return;
         }
@@ -67,23 +73,33 @@ export function ReceiptDeleteDialog({
         }
         if (json.blocked && json.blocked.length > 0) {
           toast.warning(
-            `${json.blocked.length} receipt(s) could not be deleted due to verified expense or report dependencies.`
+            `${json.blocked.length} receipt(s) could not be deleted: ${json.blocked[0].reason}`
           );
         }
       }
 
       setDeleting(false);
+      setErrorMessage(null);
       onOpenChange(false);
       onDeleted();
     } catch {
-      toast.error("Network error while deleting receipts.");
+      const msg = "Network error while deleting receipts.";
+      setErrorMessage(msg);
+      toast.error(msg);
       setDeleting(false);
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (deleting) return;
+        if (!nextOpen) setErrorMessage(null);
+        onOpenChange(nextOpen);
+      }}
+    >
+      <DialogContent className="max-w-md" showCloseButton={!deleting}>
         <DialogHeader>
           <DialogTitle>
             Delete {count === 1 ? "receipt" : `${count} receipts`}?
@@ -95,6 +111,11 @@ export function ReceiptDeleteDialog({
             protected and will not be deleted.
           </DialogDescription>
         </DialogHeader>
+        {errorMessage && (
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {errorMessage}
+          </div>
+        )}
         <DialogFooter>
           <Button
             type="button"

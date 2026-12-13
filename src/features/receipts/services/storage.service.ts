@@ -81,14 +81,17 @@ export async function createReceiptSignedPreviewUrl(
 export async function removeReceiptStorageObjects(
   supabase: TypedSupabaseClient,
   storagePaths: string[]
-): Promise<void> {
-  if (storagePaths.length === 0) return;
+): Promise<boolean> {
+  if (storagePaths.length === 0) return true;
 
-  const { error } = await supabase.storage
+  const { data, error } = await supabase.storage
     .from(UPLOAD_CONFIG.storageBucket)
     .remove(storagePaths);
 
   if (error) {
-    throw new Error("Failed to remove receipt file from storage.");
+    console.error("[storage] remove failed:", error.message);
+    return false;
   }
+
+  return Array.isArray(data) && data.length > 0;
 }

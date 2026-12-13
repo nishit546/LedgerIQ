@@ -119,16 +119,29 @@ export async function DELETE(
 
   if (deleteError) {
     return NextResponse.json(
-      { error: "Failed to delete receipt record." },
+      { error: "Receipt deletion failed. Please try again." },
       { status: 500 }
     );
   }
 
-  await removeReceiptStorageObjects(supabase, [receipt.storage_path]).catch(
-    () => {}
-  );
+  const storageCleaned = await removeReceiptStorageObjects(supabase, [
+    receipt.storage_path,
+  ]);
 
-  return NextResponse.json({ deleted: true, id }, { status: 200 });
+  await supabase.rpc("log_user_activity", {
+    p_entity_type: "receipt",
+    p_entity_id: id,
+    p_action: "receipt_deleted",
+    p_metadata: {
+      original_filename: receipt.original_filename,
+      storage_cleaned: storageCleaned,
+    },
+  });
+
+  return NextResponse.json(
+    { deleted: true, id, storageCleaned },
+    { status: 200 }
+  );
 }
 
 export async function PATCH(
