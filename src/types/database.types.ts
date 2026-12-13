@@ -631,6 +631,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      analytics_insights: {
+        Row: {
+          id: string;
+          user_id: string;
+          insight_type: string;
+          entity_id: string | null;
+          insight_fingerprint: string;
+          metadata: Json;
+          status: string;
+          acknowledged_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          insight_type: string;
+          entity_id?: string | null;
+          insight_fingerprint: string;
+          metadata?: Json;
+          status?: string;
+          acknowledged_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          insight_type?: string;
+          entity_id?: string | null;
+          insight_fingerprint?: string;
+          metadata?: Json;
+          status?: string;
+          acknowledged_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
